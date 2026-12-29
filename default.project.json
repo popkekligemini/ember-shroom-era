@@ -1,0 +1,74 @@
+{
+  "name": "EmberShroomEraCivilizations",
+  "servePort": 34872,
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CharacterWalkSpeed": 16,
+        "CharacterJumpPower": 50,
+        "CameraMaxZoomDistance": 48,
+        "CameraMinZoomDistance": 6,
+        "LoadCharacterAppearance": true
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor",
+        "ResetPlayerGuiOnSpawn": false
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Ambient": [0.34, 0.30, 0.24],
+        "OutdoorAmbient": [0.54, 0.48, 0.38],
+        "Brightness": 2.4,
+        "ClockTime": 14.5,
+        "GeographicLatitude": 32,
+        "GlobalShadows": true,
+        "FogColor": [0.85, 0.78, 0.66],
+        "FogStart": 180,
+        "FogEnd": 950,
+        "Technology": "ShadowMap"
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 256,
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "Gravity": 196.2
+      }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": true,
+        "RespawnTime": 5
+      }
+    }
+  }
+}
