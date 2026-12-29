@@ -1,12 +1,13 @@
 --!strict
--- Ember Shroom Era: Civilizations (v0.1)
--- Irk tanımları: İnsan & Ork ücretsiz başlangıç; Elf & Cüce Mantar ile açılır.
--- Blocky R15 ölçekleri (BodyHeightScale, BodyWidthScale, BodyDepthScale) ile siluet ayrımı yapılır.
+-- Ember Shroom Era: Civilizations (v0.2)
+-- Irk tanimlari: Insan & Ork ucretsiz baslangic; Elf & Cuce Mantar ile acilir.
+-- Blocky R15 olcekleri, gorsel aksesuar profilleri ve UI istatistik cubuklari dahil.
 
 export type RaceDefinition = {
 	Id: string,
 	DisplayName: string,
-	UnlockCost: number, -- 0 = ücretsiz başlangıç ırkı
+	Tagline: string,
+	UnlockCost: number,
 	DefaultUnlocked: boolean,
 	MaxHealth: number,
 	WalkSpeed: number,
@@ -22,6 +23,13 @@ export type RaceDefinition = {
 	SkillCooldown: number,
 	SkillDuration: number,
 	Weakness: string,
+	StatBars: {
+		Health: number,
+		Speed: number,
+		Build: number,
+		Damage: number,
+		Armor: number,
+	},
 	Scale: {
 		BodyHeightScale: number,
 		BodyWidthScale: number,
@@ -32,6 +40,8 @@ export type RaceDefinition = {
 		Primary: Color3,
 		Accent: Color3,
 		Skin: Color3,
+		Metal: Color3,
+		Aura: Color3,
 	},
 }
 
@@ -39,6 +49,7 @@ local Races: { [string]: RaceDefinition } = {
 	Insan = {
 		Id = "Insan",
 		DisplayName = "İnsan",
+		Tagline = "Dengeli Şövalye & Usta İnşaatçı",
 		UnlockCost = 0,
 		DefaultUnlocked = true,
 		MaxHealth = 100,
@@ -51,26 +62,24 @@ local Races: { [string]: RaceDefinition } = {
 		PassiveDescription = "Yapıları %35 daha hızlı inşa eder ve tamir eder.",
 		SkillId = "SavasNarasi",
 		SkillName = "Savaş Narası",
-		SkillDescription = "Yakındaki klan üyelerine 8 saniye boyunca +%25 hasar ve hız desteği verir.",
+		SkillDescription = "Yakındaki klan üyelerine 8 saniye +%25 hasar ve hız verir.",
 		SkillCooldown = 18,
 		SkillDuration = 8,
-		Weakness = "Hiçbir istatistikte uç nokta üstünlüğü yoktur; tek başına kuşatmada zorlanır.",
-		Scale = {
-			BodyHeightScale = 1.0,
-			BodyWidthScale = 1.0,
-			BodyDepthScale = 1.0,
-			HeadScale = 1.0,
-		},
+		Weakness = "Hiçbir istatistikte uç nokta üstünlüğü yoktur.",
+		StatBars = { Health = 3, Speed = 3, Build = 5, Damage = 3, Armor = 3 },
+		Scale = { BodyHeightScale = 1.0, BodyWidthScale = 1.0, BodyDepthScale = 1.0, HeadScale = 1.0 },
 		Colors = {
-			Primary = Color3.fromRGB(64, 114, 168),
-			Accent = Color3.fromRGB(228, 186, 92),
+			Primary = Color3.fromRGB(58, 108, 168),
+			Accent = Color3.fromRGB(228, 186, 86),
 			Skin = Color3.fromRGB(234, 198, 162),
+			Metal = Color3.fromRGB(186, 194, 206),
+			Aura = Color3.fromRGB(255, 212, 92),
 		},
 	},
-
 	Ork = {
 		Id = "Ork",
 		DisplayName = "Ork",
+		Tagline = "Yıkıcı Kuşatma Savaşçısı",
 		UnlockCost = 0,
 		DefaultUnlocked = true,
 		MaxHealth = 130,
@@ -80,29 +89,27 @@ local Races: { [string]: RaceDefinition } = {
 		MiningMultiplier = 1.05,
 		ArmorMultiplier = 0.92,
 		PassiveName = "Kuşatma Öfkesi",
-		PassiveDescription = "+30 maksimum can ve sur/yapılara %35 daha fazla hasar verir.",
+		PassiveDescription = "+30 maksimum can ve surlara %35 daha fazla hasar verir.",
 		SkillId = "OfkeAtilisi",
 		SkillName = "Öfke Atılışı",
-		SkillDescription = "Öne doğru sert bir hücum atışı yapar; çarptığı düşmanlara hasar ve geri itme uygular.",
+		SkillDescription = "Öne sert hücum atışı yapar; düşmanları savurur ve yaralar.",
 		SkillCooldown = 12,
 		SkillDuration = 0.6,
-		Weakness = "İnşaat hızı yavaştır ve uzak mesafe oklara karşı iri hedef oluşturur.",
-		Scale = {
-			BodyHeightScale = 1.18,
-			BodyWidthScale = 1.24,
-			BodyDepthScale = 1.18,
-			HeadScale = 1.06,
-		},
+		Weakness = "Yavaş inşa eder ve oklara karşı iri hedef oluşturur.",
+		StatBars = { Health = 5, Speed = 2, Build = 2, Damage = 5, Armor = 3 },
+		Scale = { BodyHeightScale = 1.18, BodyWidthScale = 1.24, BodyDepthScale = 1.18, HeadScale = 1.06 },
 		Colors = {
-			Primary = Color3.fromRGB(156, 62, 52),
-			Accent = Color3.fromRGB(92, 68, 52),
-			Skin = Color3.fromRGB(108, 146, 86),
+			Primary = Color3.fromRGB(152, 54, 46),
+			Accent = Color3.fromRGB(92, 66, 52),
+			Skin = Color3.fromRGB(102, 144, 82),
+			Metal = Color3.fromRGB(72, 76, 82),
+			Aura = Color3.fromRGB(255, 108, 48),
 		},
 	},
-
 	Elf = {
 		Id = "Elf",
 		DisplayName = "Elf",
+		Tagline = "Hızlı Okçu & Orman Ruhlu",
 		UnlockCost = 250,
 		DefaultUnlocked = false,
 		MaxHealth = 82,
@@ -115,26 +122,24 @@ local Races: { [string]: RaceDefinition } = {
 		PassiveDescription = "Daha hızlı koşar ve yay ile %20 daha yüksek hasar verir.",
 		SkillId = "RuzgarAdimi",
 		SkillName = "Rüzgar Adımı",
-		SkillDescription = "5 saniye boyunca yüksek hız kazanır ve kısa bir sıçrama ile tehlikeden uzaklaşır.",
+		SkillDescription = "5 saniye yüksek hız kazanır ve çevikçe sıçrar.",
 		SkillCooldown = 14,
 		SkillDuration = 5,
-		Weakness = "Düşük can değeri; yakın dövüşte ağır darbelere karşı kırılgandır.",
-		Scale = {
-			BodyHeightScale = 1.12,
-			BodyWidthScale = 0.86,
-			BodyDepthScale = 0.88,
-			HeadScale = 0.96,
-		},
+		Weakness = "Düşük can değeri; yakın dövüşte kırılgandır.",
+		StatBars = { Health = 2, Speed = 5, Build = 3, Damage = 4, Armor = 2 },
+		Scale = { BodyHeightScale = 1.12, BodyWidthScale = 0.86, BodyDepthScale = 0.88, HeadScale = 0.96 },
 		Colors = {
-			Primary = Color3.fromRGB(58, 134, 88),
+			Primary = Color3.fromRGB(48, 132, 86),
 			Accent = Color3.fromRGB(238, 214, 132),
 			Skin = Color3.fromRGB(242, 224, 200),
+			Metal = Color3.fromRGB(218, 194, 118),
+			Aura = Color3.fromRGB(118, 242, 186),
 		},
 	},
-
 	Cuce = {
 		Id = "Cuce",
 		DisplayName = "Cüce",
+		Tagline = "Zırhlı Madenci & Kale Ustası",
 		UnlockCost = 300,
 		DefaultUnlocked = false,
 		MaxHealth = 120,
@@ -142,25 +147,23 @@ local Races: { [string]: RaceDefinition } = {
 		BuildSpeedMultiplier = 1.2,
 		StructureDamageMultiplier = 1.1,
 		MiningMultiplier = 1.45,
-		ArmorMultiplier = 0.78, -- Alınan hasar %22 azalır
+		ArmorMultiplier = 0.78,
 		PassiveName = "Taş Ustası",
-		PassiveDescription = "Kaynak toplamada %45 daha verimli ve doğal zırh sayesinde %22 daha az hasar alır.",
+		PassiveDescription = "Toplamada %45 daha verimli, %22 daha az hasar alır.",
 		SkillId = "DemirDeri",
 		SkillName = "Demir Deri",
-		SkillDescription = "6 saniye boyunca alınan hasarı büyük ölçüde azaltır ve geri itmeye direnç sağlar.",
+		SkillDescription = "6 saniye alınan hasarı büyük ölçüde azaltır.",
 		SkillCooldown = 20,
 		SkillDuration = 6,
-		Weakness = "Düşük hareket hızı; açık alanda kaçan düşmanları yakalamakta zorlanır.",
-		Scale = {
-			BodyHeightScale = 0.78,
-			BodyWidthScale = 1.22,
-			BodyDepthScale = 1.16,
-			HeadScale = 1.1,
-		},
+		Weakness = "Düşük hareket hızı; kaçan rakipleri zor yakalar.",
+		StatBars = { Health = 4, Speed = 1, Build = 4, Damage = 3, Armor = 5 },
+		Scale = { BodyHeightScale = 0.78, BodyWidthScale = 1.22, BodyDepthScale = 1.16, HeadScale = 1.1 },
 		Colors = {
-			Primary = Color3.fromRGB(168, 118, 56),
-			Accent = Color3.fromRGB(122, 132, 144),
+			Primary = Color3.fromRGB(168, 114, 52),
+			Accent = Color3.fromRGB(118, 128, 142),
 			Skin = Color3.fromRGB(224, 184, 148),
+			Metal = Color3.fromRGB(178, 132, 72),
+			Aura = Color3.fromRGB(178, 208, 232),
 		},
 	},
 }
