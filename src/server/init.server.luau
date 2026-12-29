@@ -1,7 +1,7 @@
 --!strict
--- init.server.luau
--- Ember Shroom Era: Civilizations (v0.1) — Ana sunucu başlatıcı.
--- Tüm servisleri, RemoteEvent/RemoteFunction nesnelerini, R15 ırk ölçeklerini ve SafeZone kontrolünü bağlar.
+-- init.server.luau (v0.2)
+-- Ember Shroom Era: Civilizations — Ana sunucu baslatici.
+-- CharacterStyler, VfxEvent, guvenli WorldBuilder & DataService baslatma.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,8 +17,9 @@ local ClanService = require(script:WaitForChild("ClanService"))
 local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local CombatService = require(script:WaitForChild("CombatService"))
 local CraftingBuildService = require(script:WaitForChild("CraftingBuildService"))
+local CharacterStyler = require(script:WaitForChild("CharacterStyler"))
 
--- 1. Remote klasörü oluştur
+-- 1. Remote klasoru
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 if not remotes then
 	remotes = Instance.new("Folder")
@@ -53,6 +54,7 @@ local combatAttackRemote = ensureEvent("CombatAttack")
 local combatActionRemote = ensureEvent("CombatAction")
 local equipWeaponRemote = ensureEvent("EquipWeapon")
 local raceSkillRemote = ensureEvent("RaceSkill")
+local vfxRemote = ensureEvent("VfxEvent")
 
 local selectRaceFunc = ensureFunc("SelectRace")
 local unlockRaceFunc = ensureFunc("UnlockRace")
@@ -61,7 +63,7 @@ local craftFunc = ensureFunc("CraftRecipe")
 local placeBlueprintFunc = ensureFunc("PlaceBlueprint")
 local getSnapshotFunc = ensureFunc("GetPlayerSnapshot")
 
--- 2. Dünya ve servisleri başlat
+-- 2. Dunya once ve guvenli sekilde olusturulur
 local worldOk, worldErr = pcall(function()
 	WorldBuilder.Build()
 end)
@@ -72,6 +74,12 @@ end
 ClanService.SetRemotes(clanUpdatedRemote, notifyRemote)
 ClanService.SetEraUpgradeCallback(function(clan)
 	CraftingBuildService.UpgradeClanTownHall(clan)
+	if clan.TownHallModel and clan.TownHallModel.PrimaryPart then
+		vfxRemote:FireAllClients({
+			Kind = "EraUp",
+			Position = clan.TownHallModel.PrimaryPart.Position,
+		})
+	end
 end)
 
 MantarService.SetDependencies({
@@ -84,6 +92,7 @@ CombatService.SetDependencies({
 	ClanService = ClanService,
 	MantarService = MantarService,
 	NotifyRemote = notifyRemote,
+	VfxRemote = vfxRemote,
 })
 
 CraftingBuildService.SetDependencies({
@@ -99,67 +108,29 @@ end)
 MantarService.Start()
 WorldBuilder.StartCycles(ClanService, MantarService, notifyRemote)
 
--- 3. Blocky R15 ırk ölçeği ve renk uygulaması
-local function applyRaceToCharacter(player: Player, character: Model)
-	local raceId = (player:GetAttribute("SelectedRace") :: string?) or "Insan"
-	local race = Races[raceId] or Races.Insan
-
-	local humanoid = character:WaitForChild("Humanoid", 5) :: Humanoid?
-	if not humanoid then
-		return
-	end
-
-	humanoid.MaxHealth = race.MaxHealth
-	humanoid.Health = race.MaxHealth
-	humanoid.WalkSpeed = race.WalkSpeed
-
-	local scaleNames = {
-		"BodyHeightScale",
-		"BodyWidthScale",
-		"BodyDepthScale",
-		"HeadScale",
-	}
-	for _, sName in ipairs(scaleNames) do
-		local val = humanoid:FindFirstChild(sName) :: NumberValue?
-		if not val then
-			val = Instance.new("NumberValue")
-			val.Name = sName
-			val.Parent = humanoid
-		end
-		val.Value = (race.Scale :: any)[sName] or 1.0
-	end
-
-	local bodyColors = character:FindFirstChildOfClass("BodyColors")
-	if bodyColors then
-		bodyColors.HeadColor3 = race.Colors.Skin
-		bodyColors.LeftArmColor3 = race.Colors.Skin
-		bodyColors.RightArmColor3 = race.Colors.Skin
-		bodyColors.TorsoColor3 = race.Colors.Primary
-		bodyColors.LeftLegColor3 = race.Colors.Accent
-		bodyColors.RightLegColor3 = race.Colors.Accent
-	end
-end
-
--- 4. Oyuncu giriş/çıkış yönetimi
+-- 3. Oyuncu giris/cikis
 Players.PlayerAdded:Connect(function(player)
-	player:SetAttribute("InMenu", true)      -- Menüde başla -> Mantar sayacı duraklı!
-	player:SetAttribute("InSafeZone", true)  -- SafeZone içinde doğar -> Mantar sayacı duraklı!
+	player:SetAttribute("InMenu", true)
+	player:SetAttribute("InSafeZone", true)
 	player:SetAttribute("ClanId", "")
 	player:SetAttribute("ClanName", "Klansız")
 	player:SetAttribute("ClanEra", 1)
 	player:SetAttribute("EquippedWeapon", "Mizrak")
 
-	DataService.LoadPlayer(player)
+	pcall(function()
+		DataService.LoadPlayer(player)
+	end)
 	ClanService.SyncPlayerAttributes(player)
-	CombatService.SetWeapon(player, "Mizrak")
 
 	player.CharacterAdded:Connect(function(char)
 		task.defer(function()
-			applyRaceToCharacter(player, char)
+			CharacterStyler.ApplyRace(player, char)
+			CombatService.SetWeapon(player, CombatService.GetWeapon(player))
 		end)
 	end)
 	if player.Character then
-		applyRaceToCharacter(player, player.Character)
+		CharacterStyler.ApplyRace(player, player.Character)
+		CombatService.SetWeapon(player, "Mizrak")
 	end
 	ClanService.BroadcastState()
 end)
@@ -169,10 +140,12 @@ Players.PlayerRemoving:Connect(function(player)
 	ClanService.CleanupPlayer(player)
 	CombatService.CleanupPlayer(player)
 	CraftingBuildService.CleanupPlayer(player)
-	DataService.ReleasePlayer(player)
+	pcall(function()
+		DataService.ReleasePlayer(player)
+	end)
 end)
 
--- 5. Kaynak toplama ProximityPrompt bağlantısı
+-- 4. Kaynak toplama
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	if prompt.Name == "BuildHammerPrompt" then
 		return
@@ -209,7 +182,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	end
 end)
 
--- 6. Remote bağlantıları
+-- 5. Remote baglantilari
 setInMenuRemote.OnServerEvent:Connect(function(player, inMenu: boolean)
 	player:SetAttribute("InMenu", inMenu == true)
 end)
@@ -237,7 +210,8 @@ end)
 selectRaceFunc.OnServerInvoke = function(player, raceId: string)
 	local ok, msg = DataService.SelectRace(player, raceId)
 	if ok and player.Character then
-		applyRaceToCharacter(player, player.Character)
+		CharacterStyler.ApplyRace(player, player.Character)
+		CombatService.AttachWeaponVisual(player, CombatService.GetWeapon(player))
 	end
 	return { Ok = ok, Message = msg, Data = DataService.GetData(player) }
 end
@@ -275,7 +249,7 @@ getSnapshotFunc.OnServerInvoke = function(player)
 	return DataService.GetData(player)
 end
 
--- 7. Güvenli Bölge (SafeZone) periyodik kontrolü
+-- 6. SafeZone kontrolu
 task.spawn(function()
 	while true do
 		task.wait(0.5)
