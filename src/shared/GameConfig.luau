@@ -1,56 +1,54 @@
 --!strict
--- Ember Shroom Era: Civilizations (v0.1)
--- Merkezi oyun ayarları: 100 oyuncu notları, Mantar ekonomisi, 3 Çağ, silah istatistikleri.
+-- Ember Shroom Era: Civilizations (v0.2)
+-- Merkezi oyun ayarlari: 100 oyuncu notlari, Mantar ekonomisi, 3 Cag, silah istatistikleri, harita koordinatlari.
 
 local GameConfig = {}
 
-GameConfig.VERSION = "0.1.0"
+GameConfig.VERSION = "0.2.0"
 GameConfig.GAME_TITLE = "Ember Shroom Era: Civilizations"
 
--- 100 oyunculu sunucu performans notları:
--- * Roblox Creator Hub → Place → Server Size → Max Players: 100 olarak ayarlanmalıdır.
--- * StreamingEnabled açık tutulur (default.project.json: MinRadius=64, TargetRadius=256).
--- * Sunucu yalnızca kalıcı PlayerData saklar; harita blokları sunucu başına sıfırlanır.
--- * VFX/parçacık efektleri yalnızca istemcide (client) oynatılır.
+-- 100 oyunculu sunucu performans notlari:
+-- * Roblox Creator Hub -> Place -> Server Size -> Max Players: 100 olarak ayarlanmalidir.
+-- * StreamingEnabled acik tutulur (default.project.json: MinRadius=64, TargetRadius=256).
+-- * Sunucu yalnizca kalici PlayerData saklar; harita bloklari sunucu basina sifirlanir.
+-- * VFX/parcacik efektleri yalnizca istemcide (client) oynatilir.
 GameConfig.MAX_PLAYERS = 100
 
--- Para birimi: Mantar (kalıcı, yalnızca PlayerData içinde saklanır)
 GameConfig.MANTAR = {
 	Name = "Mantar",
-	PassivePerMinute = 5,         -- Aktif oynarken dakikada +5 Mantar
-	TickIntervalSeconds = 60,     -- Her 60 saniyede bir kontrol
-	FlagControlMultiplier = 2,    -- Merkez bayrak kontrol edildiğinde 2x bonus
-	ForageReward = 3,             -- Mantar toplama ödülü
-	KillReward = 15,              -- Rakip alt etme ödülü
-	StructureBreakReward = 8,     -- Rakip yapı yıkma ödülü
-	WorldBossReward = 75,         -- Dünya Bossu katılım ödülü
-	StartingMantar = 50,          -- Yeni oyuncu başlangıç Mantar miktarı
-	-- Passive ödül yalnızca InMenu == false VE InSafeZone == false iken verilir.
+	PassivePerMinute = 5,
+	TickIntervalSeconds = 60,
+	FlagControlMultiplier = 2,
+	ForageReward = 3,
+	KillReward = 15,
+	StructureBreakReward = 8,
+	WorldBossReward = 75,
+	StartingMantar = 50,
 }
 
--- Güvenli Bölge (Safe Zone) ve Merkez Bayrak koordinatları
 GameConfig.WORLD = {
-	IslandRadius = 260,
-	SafeZoneCenter = Vector3.new(0, 6, -155),
-	SafeZoneRadius = 42,
+	IslandRadius = 280,
+	GroundY = 6,
+	SafeZoneCenter = Vector3.new(0, 6, -135),
+	SafeZoneRadius = 48,
 	FlagPosition = Vector3.new(0, 6, 0),
-	FlagCaptureRadius = 20,
+	FlagCaptureRadius = 22,
 	FlagCaptureSeconds = 12,
-	DayCycleMinutes = 18,         -- Tam gün/gece döngüsü süresi
-	StartClockTime = 14.5,
-	GridSize = 4,                 -- Yapı yerleştirme ızgarası (stud)
-	MaxBuildDistance = 65,        -- Oyuncudan en fazla yerleştirme mesafesi
+	PondCenter = Vector3.new(-72, 4.6, -42),
+	BossArenaCenter = Vector3.new(0, 6, 148),
+	DayCycleMinutes = 18,
+	StartClockTime = 16.2, -- Altin saat (golden-hour) sicakligi
+	GridSize = 4,
+	MaxBuildDistance = 65,
 }
 
--- Yapı limitleri (100 oyuncu performans koruması)
 GameConfig.BUILD_LIMITS = {
 	MaxStructuresPerPlayer = 12,
 	MaxStructuresPerClan = 48,
-	HammerProgressPerHit = 25,    -- Her çekiç vuruşunda +%25 tamamlanma (4 vuruşta biter)
+	HammerProgressPerHit = 25,
 	MaxClanMembers = 12,
 }
 
--- 3 Çağ: Taş → Demir → Kale
 export type EraDefinition = {
 	Id: number,
 	Name: string,
@@ -68,7 +66,7 @@ GameConfig.ERAS = {
 		DisplayName = "Taş Çağı",
 		Description = "Basit ahşap barınaklar, mızraklar ve ilk mantar tarlaları.",
 		Color = Color3.fromRGB(168, 148, 120),
-		UpgradeCost = {}, -- Başlangıç çağı
+		UpgradeCost = {},
 		TownHallHealth = 600,
 	},
 	[2] = {
@@ -101,7 +99,6 @@ GameConfig.ERAS = {
 	},
 } :: { [number]: EraDefinition }
 
--- Sunucu içi kaynak tanımları (kalıcı değil, klan/oyuncu başına her sunucuda sıfırdan başlar)
 GameConfig.RESOURCES = {
 	Odun = { DisplayName = "Odun", Color = Color3.fromRGB(138, 92, 54) },
 	Tas = { DisplayName = "Taş", Color = Color3.fromRGB(145, 148, 152) },
@@ -116,7 +113,6 @@ GameConfig.STARTING_RESOURCES = {
 	MantarOz = 8,
 }
 
--- 4 Silah Tipi ve Savaş Ayarları
 export type WeaponDefinition = {
 	Id: string,
 	DisplayName: string,
@@ -163,7 +159,7 @@ GameConfig.WEAPONS = {
 		DisplayName = "Balta",
 		Damage = 28,
 		HeavyMultiplier = 1.8,
-		StructureMultiplier = 2.2, -- Duvar kıran!
+		StructureMultiplier = 2.2,
 		Range = 7.0,
 		Cooldown = 0.82,
 		IsRanged = false,
@@ -195,7 +191,6 @@ GameConfig.COMBAT = {
 	ParryDamageReduction = 0.8,
 }
 
--- DataStore ayarları
 GameConfig.DATASTORE = {
 	StoreName = "EmberShroomEra_PlayerData_v01",
 	AutoSaveIntervalSeconds = 120,
