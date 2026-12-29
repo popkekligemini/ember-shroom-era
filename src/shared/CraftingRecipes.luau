@@ -31,8 +31,8 @@ local CraftingRecipes: { [string]: CraftingRecipe } = {
 		Ingredients = { MantarOz = 3, Odun = 2 },
 		Description = "Hızlıca 35 can yenileyen sıcak mantar merhemi.",
 	},
-	AhşapMizrak = {
-		Id = "AhşapMizrak",
+	AhsapMizrak = {
+		Id = "AhsapMizrak",
 		DisplayName = "Mızrak (Temel)",
 		Tier = 1,
 		StationName = "Envanter",
