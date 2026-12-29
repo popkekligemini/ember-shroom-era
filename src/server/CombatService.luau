@@ -1,7 +1,7 @@
 --!strict
--- CombatService.luau
--- 3'lü kombo, ağır saldırı (heavy), dash/parry kancaları, 4 silah tipi (Mızrak, Kılıç+Kalkan, Balta, Yay)
--- ve 4 ırk yeteneği (Savaş Narası, Öfke Atılışı, Rüzgar Adımı, Demir Deri).
+-- CombatService.luau (v0.2)
+-- 3'lu kombo, agir saldiri (heavy), dash/parry kancalari, 4 cok parcali 3D silah modeli
+-- (Mizrak, Kilic+Kalkan, Balta, Yay), 4 irk yetenegi ve istemci VFX tetiklemeleri.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local CombatService = {}
 local clanService: any = nil
 local mantarService: any = nil
 local notifyRemote: RemoteEvent? = nil
+local vfxRemote: RemoteEvent? = nil
 
 local lastAttackTime: { [number]: number } = {}
 local comboStep: { [number]: number } = {}
@@ -31,10 +32,74 @@ function CombatService.SetDependencies(deps: {
 	ClanService: any,
 	MantarService: any,
 	NotifyRemote: RemoteEvent?,
+	VfxRemote: RemoteEvent?,
 })
 	clanService = deps.ClanService
 	mantarService = deps.MantarService
 	notifyRemote = deps.NotifyRemote
+	vfxRemote = deps.VfxRemote
+end
+
+local function fireVfx(payload: any)
+	if vfxRemote then
+		vfxRemote:FireAllClients(payload)
+	end
+end
+
+local function weldPart(folder: Folder, host: BasePart, size: Vector3, offset: CFrame, color: Color3, mat: Enum.Material?)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.Massless = true
+	p.CFrame = host.CFrame * offset
+	p.Parent = folder
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = host
+	w.Part1 = p
+	w.Parent = p
+	return p
+end
+
+function CombatService.AttachWeaponVisual(player: Player, weaponId: string)
+	local char = player.Character
+	if not char then
+		return
+	end
+	local old = char:FindFirstChild("EmberWeaponVisual")
+	if old then
+		old:Destroy()
+	end
+	local rightHand = (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")) :: BasePart?
+	local leftHand = (char:FindFirstChild("LeftHand") or char:FindFirstChild("Left Arm")) :: BasePart?
+	if not rightHand then
+		return
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "EmberWeaponVisual"
+	folder.Parent = char
+
+	if weaponId == "Mizrak" then
+		weldPart(folder, rightHand, Vector3.new(0.22, 6.2, 0.22), CFrame.new(0, 0.4, -1.6) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(128, 86, 48), Enum.Material.WoodPlanks)
+		weldPart(folder, rightHand, Vector3.new(0.42, 1.25, 0.22), CFrame.new(0, 0.4, -4.8) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(196, 206, 218), Enum.Material.Metal)
+	elseif weaponId == "KilicKalkan" then
+		weldPart(folder, rightHand, Vector3.new(0.26, 0.9, 0.26), CFrame.new(0, -0.2, -0.4) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(98, 66, 38), Enum.Material.WoodPlanks)
+		weldPart(folder, rightHand, Vector3.new(1.0, 0.22, 0.34), CFrame.new(0, -0.2, -0.85), Color3.fromRGB(224, 178, 72), Enum.Material.Metal)
+		weldPart(folder, rightHand, Vector3.new(0.32, 3.4, 0.14), CFrame.new(0, -0.2, -2.55) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(204, 212, 224), Enum.Material.Metal)
+		if leftHand then
+			weldPart(folder, leftHand, Vector3.new(1.8, 2.2, 0.28), CFrame.new(-0.35, 0.1, -0.6), Color3.fromRGB(78, 118, 168), Enum.Material.Metal)
+			weldPart(folder, leftHand, Vector3.new(0.55, 0.55, 0.36), CFrame.new(-0.35, 0.1, -0.7), Color3.fromRGB(238, 192, 82), Enum.Material.Metal)
+		end
+	elseif weaponId == "Balta" then
+		weldPart(folder, rightHand, Vector3.new(0.28, 4.4, 0.28), CFrame.new(0, 0.2, -1.3) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(108, 72, 42), Enum.Material.WoodPlanks)
+		weldPart(folder, rightHand, Vector3.new(1.8, 1.35, 0.26), CFrame.new(0, 0.2, -3.1), Color3.fromRGB(132, 138, 148), Enum.Material.Metal)
+		weldPart(folder, rightHand, Vector3.new(0.35, 0.9, 0.3), CFrame.new(0, 0.2, -3.1), Color3.fromRGB(224, 178, 72), Enum.Material.Metal)
+	elseif weaponId == "Yay" then
+		weldPart(folder, rightHand, Vector3.new(0.24, 4.2, 0.32), CFrame.new(0, 0.1, -0.8), Color3.fromRGB(132, 92, 52), Enum.Material.WoodPlanks)
+		weldPart(folder, rightHand, Vector3.new(0.08, 4.0, 0.08), CFrame.new(0, 0.1, -0.25), Color3.fromRGB(234, 224, 202), Enum.Material.SmoothPlastic)
+	end
 end
 
 function CombatService.SetWeapon(player: Player, weaponId: string): boolean
@@ -43,6 +108,7 @@ function CombatService.SetWeapon(player: Player, weaponId: string): boolean
 	end
 	equippedWeapon[player.UserId] = weaponId
 	player:SetAttribute("EquippedWeapon", weaponId)
+	CombatService.AttachWeaponVisual(player, weaponId)
 	return true
 end
 
@@ -61,11 +127,11 @@ local function applyDamageToPlayer(attacker: Player, victim: Player, rawDamage: 
 		return
 	end
 	if clanService and clanService.AreAllies(attacker, victim) then
-		-- Friendly-fire kapalı
 		return
 	end
 
 	local hum = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")
+	local vHrp = victim.Character and victim.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hum or hum.Health <= 0 then
 		return
 	end
@@ -86,7 +152,18 @@ local function applyDamageToPlayer(attacker: Player, victim: Player, rawDamage: 
 		finalDmg *= 0.45
 	end
 
-	hum:TakeDamage(math.max(1, math.floor(finalDmg)))
+	local dmgInt = math.max(1, math.floor(finalDmg))
+	hum:TakeDamage(dmgInt)
+
+	if vHrp then
+		fireVfx({
+			Kind = "Hit",
+			Position = vHrp.Position,
+			Amount = dmgInt,
+			Color = if dmgInt >= 30 then Color3.fromRGB(255, 118, 62) else Color3.fromRGB(255, 214, 92),
+			Shake = dmgInt >= 25,
+		})
+	end
 
 	if hum.Health <= 0 and mantarService then
 		mantarService.RewardKill(attacker)
@@ -100,15 +177,25 @@ local function damageStructure(attacker: Player, structure: Model, rawDamage: nu
 	local ownerClan = structure:GetAttribute("ClanId") :: string?
 	local attackerClan = if clanService then clanService.GetPlayerClanId(attacker) else nil
 	if ownerClan and attackerClan and ownerClan == attackerClan then
-		return -- Kendi klan yapısına hasar verilmez
+		return
 	end
 	local hp = structure:GetAttribute("Health") :: number?
 	if not hp or hp <= 0 then
 		return
 	end
 
-	local newHp = math.max(0, hp - math.floor(rawDamage))
+	local dmgInt = math.floor(rawDamage)
+	local newHp = math.max(0, hp - dmgInt)
 	structure:SetAttribute("Health", newHp)
+	if structure.PrimaryPart then
+		fireVfx({
+			Kind = "Hit",
+			Position = structure.PrimaryPart.Position,
+			Amount = dmgInt,
+			Color = Color3.fromRGB(238, 172, 92),
+			Shake = false,
+		})
+	end
 
 	if newHp <= 0 then
 		structure:Destroy()
@@ -137,7 +224,6 @@ function CombatService.HandleAttack(player: Player, isHeavy: boolean, targetPos:
 		return
 	end
 
-	-- 3'lü kombo sayacı
 	local prevStep = comboStep[player.UserId] or 0
 	if now - (lastAttackTime[player.UserId] or 0) > GameConfig.COMBAT.ComboResetSeconds then
 		prevStep = 0
@@ -161,15 +247,13 @@ function CombatService.HandleAttack(player: Player, isHeavy: boolean, targetPos:
 		dmg *= 1.25
 	end
 
-	-- Ranged (Yay) veya Melee saldırı kontrolü
 	if weapon.IsRanged and targetPos then
 		local dir = (targetPos - hrp.Position)
 		if dir.Magnitude > 0.1 then
-			local unitDir = dir.Unit
 			local rayParams = RaycastParams.new()
 			rayParams.FilterType = Enum.RaycastFilterType.Exclude
 			rayParams.FilterDescendantsInstances = { char }
-			local hit = Workspace:Raycast(hrp.Position + Vector3.new(0, 1.5, 0), unitDir * weapon.Range, rayParams)
+			local hit = Workspace:Raycast(hrp.Position + Vector3.new(0, 1.5, 0), dir.Unit * weapon.Range, rayParams)
 			if hit and hit.Instance then
 				local model = hit.Instance:FindFirstAncestorOfClass("Model")
 				if model then
@@ -183,7 +267,6 @@ function CombatService.HandleAttack(player: Player, isHeavy: boolean, targetPos:
 			end
 		end
 	else
-		-- Yakın dövüş koni/mesafe taraması
 		for _, other in ipairs(Players:GetPlayers()) do
 			if other ~= player and other.Character then
 				local oHrp = other.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -253,8 +336,13 @@ function CombatService.HandleRaceSkill(player: Player)
 		return
 	end
 
+	fireVfx({
+		Kind = "RaceSkill",
+		SkillId = race.SkillId,
+		Position = hrp.Position,
+	})
+
 	if race.SkillId == "SavasNarasi" then
-		-- İnsan: Yakındaki klan üyelerine hasar ve hız desteği
 		for _, other in ipairs(Players:GetPlayers()) do
 			if clanService and clanService.AreAllies(player, other) then
 				local oHrp = other.Character and other.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -275,7 +363,6 @@ function CombatService.HandleRaceSkill(player: Player)
 			notifyRemote:FireClient(player, "Savaş Narası! Klanın güçlendi.")
 		end
 	elseif race.SkillId == "OfkeAtilisi" then
-		-- Ork: Sert hücum atışı + çarpma hasarı
 		hrp.AssemblyLinearVelocity = hrp.CFrame.LookVector * 85 + Vector3.new(0, 8, 0)
 		for _, other in ipairs(Players:GetPlayers()) do
 			if other ~= player and other.Character then
@@ -290,7 +377,6 @@ function CombatService.HandleRaceSkill(player: Player)
 			notifyRemote:FireClient(player, "Öfke Atılışı!")
 		end
 	elseif race.SkillId == "RuzgarAdimi" then
-		-- Elf: Yüksek hız ve çevik kaçış
 		local baseSpeed = race.WalkSpeed
 		hum.WalkSpeed = baseSpeed * 1.55
 		hrp.AssemblyLinearVelocity = hrp.CFrame.LookVector * 55 + Vector3.new(0, 18, 0)
@@ -303,7 +389,6 @@ function CombatService.HandleRaceSkill(player: Player)
 			notifyRemote:FireClient(player, "Rüzgar Adımı aktif!")
 		end
 	elseif race.SkillId == "DemirDeri" then
-		-- Cüce: Alınan hasarı büyük ölçüde azaltır
 		ironSkinUntil[player.UserId] = now + race.SkillDuration
 		if notifyRemote then
 			notifyRemote:FireClient(player, "Demir Deri aktif! Hasar azaltıldı.")
