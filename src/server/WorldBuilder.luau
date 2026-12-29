@@ -1,8 +1,10 @@
 --!strict
--- WorldBuilder.luau
--- Sıcak aydınlatılmış stilize ortaçağ adası: yeşil tepeler, Güvenli Bölge (SafeZone),
--- merkez bayrak, parlayan dev mantarlar, ağaçlar/kayalar, kamp ateşi, çağ yükseltmeli
--- Belediye Binası prefab modelleri ve yumuşak gün/gece döngüsü.
+-- WorldBuilder.luau (v0.2)
+-- Zengin cok katmanli stilize ortacag adasi:
+-- * Cobblestone merkez meydan + SpawnLocation (pazar tezgahlari, kuyu, fenerler, kamp atesleri, citler)
+-- * Kemerli ahsap koprulu golet, Dunya Bossu Harabe Arenasi, Merkez Bayrak Aniti
+-- * Parlayan dev Ember Mantarlari, cok katmanli Cam & Mese agaclari
+-- * Atmosphere, ColorCorrectionEffect, BloomEffect, SunRaysEffect + gece parlayan isiklar!
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -11,7 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local Blueprints = require(Shared:WaitForChild("Blueprints"))
+local PropBuilder = require(script.Parent:WaitForChild("PropBuilder"))
 
 local WorldBuilder = {}
 
@@ -22,17 +24,66 @@ local flagOwnerClanId: string? = nil
 local flagCaptureProgress = 0
 local capturingClanId: string? = nil
 
+local function setupAtmosphere()
+	Lighting.ClockTime = GameConfig.WORLD.StartClockTime
+	Lighting.Brightness = 2.6
+	Lighting.Ambient = Color3.fromRGB(98, 84, 68)
+	Lighting.OutdoorAmbient = Color3.fromRGB(152, 134, 108)
+	Lighting.GlobalShadows = true
+	Lighting.FogColor = Color3.fromRGB(224, 198, 164)
+	Lighting.FogStart = 210
+	Lighting.FogEnd = 1050
+
+	for _, name in ipairs({ "EmberAtmosphere", "EmberColorCorrection", "EmberBloom", "EmberSunRays" }) do
+		local old = Lighting:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+
+	local atmo = Instance.new("Atmosphere")
+	atmo.Name = "EmberAtmosphere"
+	atmo.Density = 0.28
+	atmo.Offset = 0.12
+	atmo.Color = Color3.fromRGB(232, 206, 174)
+	atmo.Decay = Color3.fromRGB(168, 128, 92)
+	atmo.Glare = 0.18
+	atmo.Haze = 1.4
+	atmo.Parent = Lighting
+
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "EmberColorCorrection"
+	cc.Brightness = 0.04
+	cc.Contrast = 0.08
+	cc.Saturation = 0.16
+	cc.TintColor = Color3.fromRGB(255, 244, 226)
+	cc.Parent = Lighting
+
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "EmberBloom"
+	bloom.Intensity = 0.42
+	bloom.Size = 18
+	bloom.Threshold = 1.1
+	bloom.Parent = Lighting
+
+	local sunRays = Instance.new("SunRaysEffect")
+	sunRays.Name = "EmberSunRays"
+	sunRays.Intensity = 0.14
+	sunRays.Spread = 0.72
+	sunRays.Parent = Lighting
+end
+
 local function makePart(props: {
 	Name: string,
 	Size: Vector3,
 	Position: Vector3,
 	Color: Color3,
 	Material: Enum.Material?,
-	Shape: Enum.PartType?,
 	Transparency: number?,
 	CanCollide: boolean?,
-	Parent: Instance,
+	Shape: Enum.PartType?,
 	Orientation: Vector3?,
+	Parent: Instance,
 }): Part
 	local p = Instance.new("Part")
 	p.Name = props.Name
@@ -40,8 +91,8 @@ local function makePart(props: {
 	p.Position = props.Position
 	p.Color = props.Color
 	p.Material = props.Material or Enum.Material.SmoothPlastic
-	p.Shape = props.Shape or Enum.PartType.Block
 	p.Transparency = props.Transparency or 0
+	p.Shape = props.Shape or Enum.PartType.Block
 	p.Anchored = true
 	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -53,97 +104,27 @@ local function makePart(props: {
 	return p
 end
 
-local function createGiantMushroom(parent: Instance, pos: Vector3, scale: number, capColor: Color3)
-	local model = Instance.new("Model")
-	model.Name = "ParlayanMantar"
-
-	makePart({
-		Name = "Govde",
-		Size = Vector3.new(2.6 * scale, 10 * scale, 2.6 * scale),
-		Position = pos + Vector3.new(0, 5 * scale, 0),
-		Color = Color3.fromRGB(234, 218, 186),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-
-	local cap = makePart({
-		Name = "Sapka",
-		Size = Vector3.new(10 * scale, 3.4 * scale, 10 * scale),
-		Position = pos + Vector3.new(0, 10.6 * scale, 0),
-		Color = capColor,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Ball,
-		Parent = model,
-	})
-
-	local light = Instance.new("PointLight")
-	light.Color = capColor
-	light.Range = 24 * scale
-	light.Brightness = 1.6
-	light.Parent = cap
-
-	-- Toplama prompt'u
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Mantar Topla"
-	prompt.ObjectText = "Parlayan Mantar"
-	prompt.HoldDuration = 0.6
-	prompt.MaxActivationDistance = 14
-	prompt.Parent = cap
-
-	model.PrimaryPart = cap
-	model.Parent = parent
-end
-
-local function createTree(parent: Instance, pos: Vector3, scale: number)
-	local model = Instance.new("Model")
-	model.Name = "Agac"
-
-	local trunk = makePart({
-		Name = "Govde",
-		Size = Vector3.new(2 * scale, 9 * scale, 2 * scale),
-		Position = pos + Vector3.new(0, 4.5 * scale, 0),
-		Color = Color3.fromRGB(118, 84, 52),
-		Material = Enum.Material.WoodPlanks,
-		Parent = model,
-	})
-	makePart({
-		Name = "YaprakAlt",
-		Size = Vector3.new(9 * scale, 5 * scale, 9 * scale),
-		Position = pos + Vector3.new(0, 9.5 * scale, 0),
-		Color = Color3.fromRGB(78, 138, 66),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-	makePart({
-		Name = "YaprakUst",
-		Size = Vector3.new(6 * scale, 4 * scale, 6 * scale),
-		Position = pos + Vector3.new(0, 13 * scale, 0),
-		Color = Color3.fromRGB(102, 162, 74),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Odun Kes"
-	prompt.ObjectText = "Meşe Ağacı"
-	prompt.HoldDuration = 0.7
-	prompt.MaxActivationDistance = 12
-	prompt.Parent = trunk
-
-	model.PrimaryPart = trunk
-	model.Parent = parent
-end
-
 local function createRock(parent: Instance, pos: Vector3, scale: number, hasIron: boolean)
 	local rock = makePart({
 		Name = if hasIron then "DemirKayasi" else "TasKayasi",
-		Size = Vector3.new(6 * scale, 4.5 * scale, 5.5 * scale),
-		Position = pos + Vector3.new(0, 2 * scale, 0),
-		Color = if hasIron then Color3.fromRGB(112, 124, 138) else Color3.fromRGB(138, 140, 144),
+		Size = Vector3.new(6.4 * scale, 4.6 * scale, 5.8 * scale),
+		Position = pos + Vector3.new(0, 2.0 * scale, 0),
+		Color = if hasIron then Color3.fromRGB(108, 122, 138) else Color3.fromRGB(138, 140, 144),
 		Material = Enum.Material.Slate,
 		Orientation = Vector3.new(0, math.random(0, 360), 0),
 		Parent = parent,
 	})
+	if hasIron then
+		makePart({
+			Name = "DemirDamari",
+			Size = Vector3.new(2.2 * scale, 2.2 * scale, 2.2 * scale),
+			Position = pos + Vector3.new(1.2 * scale, 3.6 * scale, 0.5 * scale),
+			Color = Color3.fromRGB(186, 204, 224),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = if hasIron then "Demir Kaz" else "Taş Kaz"
@@ -153,117 +134,8 @@ local function createRock(parent: Instance, pos: Vector3, scale: number, hasIron
 	prompt.Parent = rock
 end
 
-local function createCampfire(parent: Instance, pos: Vector3)
-	local model = Instance.new("Model")
-	model.Name = "KampAtesi"
-
-	for i = 0, 5 do
-		local ang = math.rad(i * 60)
-		makePart({
-			Name = "Tas",
-			Size = Vector3.new(1.8, 1.2, 1.8),
-			Position = pos + Vector3.new(math.cos(ang) * 3.2, 0.6, math.sin(ang) * 3.2),
-			Color = Color3.fromRGB(124, 122, 118),
-			Material = Enum.Material.Slate,
-			Parent = model,
-		})
-	end
-
-	local flame = makePart({
-		Name = "Alev",
-		Size = Vector3.new(2.2, 3.0, 2.2),
-		Position = pos + Vector3.new(0, 1.6, 0),
-		Color = Color3.fromRGB(255, 148, 48),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = model,
-	})
-
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 168, 78)
-	light.Range = 28
-	light.Brightness = 2.4
-	light.Parent = flame
-
-	model.Parent = parent
-end
-
 function WorldBuilder.BuildTownHallPrefab(era: number, cframe: CFrame, clanId: string, clanColor: Color3): Model
-	local bpId = "BelediyeBinasi_Tas"
-	if era == 2 then
-		bpId = "BelediyeBinasi_Demir"
-	elseif era >= 3 then
-		bpId = "BelediyeBinasi_Kale"
-	end
-	local bp = Blueprints[bpId]
-
-	local model = Instance.new("Model")
-	model.Name = bpId
-	model:SetAttribute("ClanId", clanId)
-	model:SetAttribute("BlueprintId", bpId)
-	model:SetAttribute("MaxHealth", bp.MaxHealth)
-	model:SetAttribute("Health", bp.MaxHealth)
-	model:SetAttribute("BuildProgress", 100)
-	model:SetAttribute("IsTownHall", true)
-
-	local base = makePart({
-		Name = "Base",
-		Size = bp.Size,
-		Position = cframe.Position + Vector3.new(0, bp.Size.Y / 2, 0),
-		Color = bp.Color,
-		Material = bp.Material,
-		Parent = model,
-	})
-
-	-- Çatı
-	makePart({
-		Name = "Cati",
-		Size = Vector3.new(bp.Size.X + 2, 2.8, bp.Size.Z + 2),
-		Position = base.Position + Vector3.new(0, bp.Size.Y / 2 + 1.2, 0),
-		Color = bp.AccentColor,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-
-	-- Klan sancağı
-	makePart({
-		Name = "SancakDiregi",
-		Size = Vector3.new(0.8, 12, 0.8),
-		Position = base.Position + Vector3.new(0, bp.Size.Y / 2 + 7, 0),
-		Color = Color3.fromRGB(92, 68, 44),
-		Material = Enum.Material.WoodPlanks,
-		Parent = model,
-	})
-	makePart({
-		Name = "KlanSancagi",
-		Size = Vector3.new(5, 3.2, 0.4),
-		Position = base.Position + Vector3.new(2.7, bp.Size.Y / 2 + 10.5, 0),
-		Color = clanColor,
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-		Parent = model,
-	})
-
-	if era >= 3 then
-		-- Kale Çağı köşe burçları
-		for _, sx in ipairs({ -1, 1 }) do
-			for _, sz in ipairs({ -1, 1 }) do
-				makePart({
-					Name = "Burc",
-					Size = Vector3.new(5, bp.Size.Y + 6, 5),
-					Position = base.Position + Vector3.new(sx * (bp.Size.X / 2 - 1), 3, sz * (bp.Size.Z / 2 - 1)),
-					Color = bp.Color,
-					Material = Enum.Material.Slate,
-					Parent = model,
-				})
-			end
-		end
-	end
-
-	model.PrimaryPart = base
-	model:PivotTo(CFrame.new(cframe.Position + Vector3.new(0, bp.Size.Y / 2, 0)))
-	model.Parent = builtFolder
-	return model
+	return PropBuilder.BuildTownHallPrefab(builtFolder, era, cframe, clanId, clanColor)
 end
 
 function WorldBuilder.GetBuiltFolder(): Folder
@@ -271,6 +143,9 @@ function WorldBuilder.GetBuiltFolder(): Folder
 end
 
 function WorldBuilder.Build()
+	setupAtmosphere()
+	PropBuilder.ClearNightLights()
+
 	local existing = Workspace:FindFirstChild("EmberShroomWorld")
 	if existing then
 		existing:Destroy()
@@ -287,142 +162,172 @@ function WorldBuilder.Build()
 	builtFolder.Name = "BuiltStructures"
 	builtFolder.Parent = Workspace
 
-	-- Okyanus zemini
+	-- Okyanus
 	makePart({
 		Name = "Su",
-		Size = Vector3.new(1200, 4, 1200),
+		Size = Vector3.new(1400, 4, 1400),
 		Position = Vector3.new(0, -1, 0),
-		Color = Color3.fromRGB(58, 126, 152),
+		Color = Color3.fromRGB(54, 128, 158),
 		Material = Enum.Material.SmoothPlastic,
-		Transparency = 0.25,
+		Transparency = 0.22,
 		CanCollide = false,
 		Parent = worldFolder,
 	})
 
-	-- Ana ada zemini (yeşil çimen)
+	-- Ana ada zemini & kumsal kenar
+	local r = GameConfig.WORLD.IslandRadius
+	makePart({
+		Name = "KumsalTaban",
+		Size = Vector3.new(r * 2 + 28, 6, r * 2 + 28),
+		Position = Vector3.new(0, 1.0, 0),
+		Color = Color3.fromRGB(224, 198, 144),
+		Material = Enum.Material.Sand,
+		Parent = worldFolder,
+	})
 	makePart({
 		Name = "AdaZemini",
-		Size = Vector3.new(GameConfig.WORLD.IslandRadius * 2, 8, GameConfig.WORLD.IslandRadius * 2),
+		Size = Vector3.new(r * 2, 8, r * 2),
 		Position = Vector3.new(0, 2, 0),
-		Color = Color3.fromRGB(102, 152, 76),
-		Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(98, 150, 74),
+		Material = Enum.Material.Grass,
 		Parent = worldFolder,
 	})
 
-	-- Sıcak stilize tepeler
+	-- Cok katmanli tepeler
 	local hills = {
-		{ Pos = Vector3.new(-120, 6, -40), Size = Vector3.new(95, 14, 95) },
-		{ Pos = Vector3.new(125, 6, -35), Size = Vector3.new(90, 12, 88) },
-		{ Pos = Vector3.new(-110, 6, 120), Size = Vector3.new(105, 16, 95) },
-		{ Pos = Vector3.new(120, 6, 115), Size = Vector3.new(92, 13, 96) },
+		{ Pos = Vector3.new(-150, 7, -45), Size = Vector3.new(105, 16, 105) },
+		{ Pos = Vector3.new(152, 7, -38), Size = Vector3.new(102, 14, 98) },
+		{ Pos = Vector3.new(-140, 8, 130), Size = Vector3.new(112, 18, 104) },
+		{ Pos = Vector3.new(142, 7, 126), Size = Vector3.new(108, 15, 102) },
 	}
 	for i, h in ipairs(hills) do
 		makePart({
 			Name = "Tepe_" .. tostring(i),
 			Size = h.Size,
 			Position = h.Pos,
-			Color = Color3.fromRGB(92, 138, 68),
-			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(88, 136, 66),
+			Material = Enum.Material.Grass,
 			Parent = worldFolder,
 		})
 	end
 
-	-- Güvenli Bölge (SafeZone) meydanı + Spawn
+	-- Merkez Cobblestone Guvenli Bolge Meydani + SpawnLocation
 	local szPos = GameConfig.WORLD.SafeZoneCenter
 	makePart({
 		Name = "SafeZonePlatform",
-		Size = Vector3.new(GameConfig.WORLD.SafeZoneRadius * 2, 1.2, GameConfig.WORLD.SafeZoneRadius * 2),
+		Size = Vector3.new(GameConfig.WORLD.SafeZoneRadius * 2, 1.4, GameConfig.WORLD.SafeZoneRadius * 2),
 		Position = szPos - Vector3.new(0, 0.2, 0),
-		Color = Color3.fromRGB(178, 168, 146),
-		Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(168, 158, 142),
+		Material = Enum.Material.Cobblestone,
+		Parent = worldFolder,
+	})
+	-- Bayrak anitina uzanan tas yol
+	makePart({
+		Name = "AnaYol",
+		Size = Vector3.new(14, 0.9, 120),
+		Position = Vector3.new(0, 5.85, -62),
+		Color = Color3.fromRGB(174, 164, 146),
+		Material = Enum.Material.Cobblestone,
 		Parent = worldFolder,
 	})
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SafeZoneSpawn"
-	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = szPos + Vector3.new(0, 0.5, 0)
+	spawn.Size = Vector3.new(14, 1.2, 14)
+	spawn.Position = szPos + Vector3.new(0, 0.6, 0)
 	spawn.Anchored = true
+	spawn.Enabled = true
 	spawn.Neutral = true
-	spawn.Color = Color3.fromRGB(224, 198, 144)
+	spawn.CanCollide = true
+	spawn.Color = Color3.fromRGB(224, 198, 142)
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Parent = worldFolder
 
-	createCampfire(worldFolder, szPos + Vector3.new(0, 0.4, 12))
+	-- Meydan detaylari: kuyu, kamp atesi, pazar tezgahlari, fenerler, sancaklar, kasalar, saman balyalari, citler
+	PropBuilder.CreateStoneWell(worldFolder, szPos + Vector3.new(-16, 0.5, -14))
+	PropBuilder.CreateCampfire(worldFolder, szPos + Vector3.new(0, 0.5, 16))
+	PropBuilder.CreateMarketStall(worldFolder, szPos + Vector3.new(-28, 0.5, 6), 90, Color3.fromRGB(186, 68, 54))
+	PropBuilder.CreateMarketStall(worldFolder, szPos + Vector3.new(28, 0.5, 6), -90, Color3.fromRGB(58, 118, 168))
+	PropBuilder.CreateMarketStall(worldFolder, szPos + Vector3.new(22, 0.5, -26), -145, Color3.fromRGB(72, 146, 86))
+	PropBuilder.CreateCrateAndBarrelCluster(worldFolder, szPos + Vector3.new(-24, 0.5, 22))
+	PropBuilder.CreateCrateAndBarrelCluster(worldFolder, szPos + Vector3.new(22, 0.5, 22))
+	PropBuilder.CreateHayBale(worldFolder, szPos + Vector3.new(-32, 0.5, -16), 18)
+	PropBuilder.CreateHayBale(worldFolder, szPos + Vector3.new(-34, 0.5, -11), -24)
 
-	-- Merkez Ele Geçirme Bayrağı (2x Mantar bonusu)
-	local flagPos = GameConfig.WORLD.FlagPosition
-	makePart({
-		Name = "BayrakPlatformu",
-		Size = Vector3.new(GameConfig.WORLD.FlagCaptureRadius * 2, 1.2, GameConfig.WORLD.FlagCaptureRadius * 2),
-		Position = flagPos - Vector3.new(0, 0.2, 0),
-		Color = Color3.fromRGB(156, 146, 128),
-		Material = Enum.Material.Slate,
-		Parent = worldFolder,
-	})
-	makePart({
-		Name = "BayrakDiregi",
-		Size = Vector3.new(1.2, 24, 1.2),
-		Position = flagPos + Vector3.new(0, 12, 0),
-		Color = Color3.fromRGB(92, 74, 54),
-		Material = Enum.Material.WoodPlanks,
-		Parent = worldFolder,
-	})
-	flagBannerPart = makePart({
-		Name = "MerkezBayrak",
-		Size = Vector3.new(9, 5, 0.5),
-		Position = flagPos + Vector3.new(5, 20, 0),
-		Color = Color3.fromRGB(238, 198, 102),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = worldFolder,
-	})
+	for i = 0, 5 do
+		local ang = math.rad(i * 60 + 30)
+		local lp = szPos + Vector3.new(math.cos(ang) * 38, 0.5, math.sin(ang) * 38)
+		PropBuilder.CreateLanternPost(worldFolder, lp, -math.deg(ang))
+	end
+	PropBuilder.CreateBannerPole(worldFolder, szPos + Vector3.new(-12, 0.5, 42), Color3.fromRGB(224, 152, 54), 0)
+	PropBuilder.CreateBannerPole(worldFolder, szPos + Vector3.new(12, 0.5, 42), Color3.fromRGB(68, 128, 186), 0)
+	PropBuilder.CreateFenceSegment(worldFolder, szPos + Vector3.new(-28, 0.5, 44), 14, 0)
+	PropBuilder.CreateFenceSegment(worldFolder, szPos + Vector3.new(28, 0.5, 44), 14, 0)
 
-	-- Parlayan dev mantarlar
+	-- Golet & kemerli kopru
+	PropBuilder.CreatePondAndBridge(worldFolder, GameConfig.WORLD.PondCenter)
+
+	-- Merkez ele gecirme bayragi aniti
+	flagBannerPart = PropBuilder.CreateCaptureMonument(worldFolder, GameConfig.WORLD.FlagPosition)
+
+	-- Dunya Bossu Harabe Arenasi
+	PropBuilder.CreateBossArena(worldFolder, GameConfig.WORLD.BossArenaCenter)
+
+	-- Parlayan dev Ember Mantarlari
 	local mushroomColors = {
 		Color3.fromRGB(246, 134, 58),
-		Color3.fromRGB(236, 178, 72),
-		Color3.fromRGB(218, 96, 148),
+		Color3.fromRGB(236, 182, 72),
+		Color3.fromRGB(222, 92, 148),
 	}
-	for i = 1, 12 do
-		local ang = math.rad(i * 30)
-		local dist = 75 + (i % 3) * 42
+	for i = 1, 14 do
+		local ang = math.rad(i * 25.7)
+		local dist = 82 + (i % 3) * 44
 		local pos = Vector3.new(math.cos(ang) * dist, 6, math.sin(ang) * dist)
-		createGiantMushroom(worldFolder, pos, 0.9 + (i % 3) * 0.25, mushroomColors[((i - 1) % #mushroomColors) + 1])
-	end
-
-	-- Ağaçlar
-	for i = 1, 20 do
-		local ang = math.rad(i * 18 + 9)
-		local dist = 95 + (i % 4) * 32
-		local pos = Vector3.new(math.cos(ang) * dist, 6, math.sin(ang) * dist)
-		if (pos - szPos).Magnitude > GameConfig.WORLD.SafeZoneRadius + 16 then
-			createTree(worldFolder, pos, 0.85 + (i % 3) * 0.2)
+		if (pos - szPos).Magnitude > 54 and (pos - GameConfig.WORLD.BossArenaCenter).Magnitude > 44 then
+			PropBuilder.CreateGiantMushroom(worldFolder, pos, 0.9 + (i % 3) * 0.25, mushroomColors[((i - 1) % #mushroomColors) + 1])
 		end
 	end
 
-	-- Taş ve demir kayaları
-	for i = 1, 14 do
-		local ang = math.rad(i * 25.7 + 4)
-		local dist = 80 + (i % 3) * 48
+	-- Cok katmanli Cam & Mese agaclari
+	for i = 1, 28 do
+		local ang = math.rad(i * 12.8 + 6)
+		local dist = 96 + (i % 4) * 34
 		local pos = Vector3.new(math.cos(ang) * dist, 6, math.sin(ang) * dist)
-		if (pos - szPos).Magnitude > GameConfig.WORLD.SafeZoneRadius + 18 then
+		if (pos - szPos).Magnitude > 58 and (pos - GameConfig.WORLD.PondCenter).Magnitude > 34 and (pos - GameConfig.WORLD.BossArenaCenter).Magnitude > 46 then
+			PropBuilder.CreateStylizedTree(worldFolder, pos, 0.85 + (i % 3) * 0.2, i % 2 == 0)
+		end
+	end
+
+	-- Tas ve demir kayalari
+	for i = 1, 16 do
+		local ang = math.rad(i * 22.5 + 4)
+		local dist = 84 + (i % 3) * 46
+		local pos = Vector3.new(math.cos(ang) * dist, 6, math.sin(ang) * dist)
+		if (pos - szPos).Magnitude > 58 and (pos - GameConfig.WORLD.BossArenaCenter).Magnitude > 44 then
 			createRock(worldFolder, pos, 0.9 + (i % 2) * 0.35, i % 3 == 0)
 		end
 	end
 end
 
 function WorldBuilder.StartCycles(clanService: any, mantarService: any, notifyRemote: RemoteEvent)
-	-- Yumuşak gün/gece döngüsü
+	-- Yumusak gun/gece dongusu + gece parlayan isiklar
 	task.spawn(function()
 		local clockPerSecond = 24 / (GameConfig.WORLD.DayCycleMinutes * 60)
 		while true do
 			task.wait(0.25)
-			Lighting.ClockTime = (Lighting.ClockTime + clockPerSecond * 0.25) % 24
+			local t = (Lighting.ClockTime + clockPerSecond * 0.25) % 24
+			Lighting.ClockTime = t
+			local isNight = t < 6.2 or t > 18.8
+			local targetBrightness = if isNight then 2.9 else 1.5
+			for _, pl in ipairs(PropBuilder.GetNightLights()) do
+				if pl.Parent then
+					pl.Brightness = targetBrightness
+				end
+			end
 		end
 	end)
 
-	-- Merkez bayrak ele geçirme kontrolü
+	-- Merkez bayrak ele gecirme kontrolu
 	task.spawn(function()
 		while true do
 			task.wait(1)
