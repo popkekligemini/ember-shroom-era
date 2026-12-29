@@ -1,1 +1,81 @@
+name: Build & Publish Roblox Place
 
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      publish_note:
+        description: "İsteğe bağlı yayın notu"
+        required: false
+        default: "Manuel Open Cloud yayını"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-publish
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    env:
+      ROJO_VERSION: "7.4.4"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rojo CLI
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip" -o rojo.zip
+          unzip -q rojo.zip -d /usr/local/bin
+          rm rojo.zip
+          rojo --version
+
+      - name: Validate default.project.json
+        run: |
+          python3 -m json.tool default.project.json > /dev/null
+          echo "default.project.json geçerli."
+
+      - name: Build EmberShroomEra.rbxl with Rojo
+        run: |
+          rojo build default.project.json -o EmberShroomEra.rbxl
+          ls -lh EmberShroomEra.rbxl
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EmberShroomEra-rbxl
+          path: EmberShroomEra.rbxl
+          retention-days: 7
+
+      - name: Publish to Roblox Open Cloud Place Publishing API
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID || vars.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID || vars.ROBLOX_PLACE_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API_KEY}" ] || [ -z "${ROBLOX_UNIVERSE_ID}" ] || [ -z "${ROBLOX_PLACE_ID}" ]; then
+            echo "::warning::ROBLOX_API_KEY, ROBLOX_UNIVERSE_ID veya ROBLOX_PLACE_ID tanımlı değil. Derleme (EmberShroomEra.rbxl) artifact olarak yüklendi, yayınlama adımı atlandı."
+            exit 0
+          fi
+
+          HTTP_STATUS=$(curl -sS -o /tmp/roblox_response.json -w "%{http_code}" \
+            -X POST \
+            "https://apis.roblox.com/universes/v1/${ROBLOX_UNIVERSE_ID}/places/${ROBLOX_PLACE_ID}/versions?versionType=Published" \
+            -H "x-api-key: ${ROBLOX_API_KEY}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@EmberShroomEra.rbxl")
+
+          echo "Roblox Open Cloud HTTP status: ${HTTP_STATUS}"
+          cat /tmp/roblox_response.json || true
+          echo ""
+
+          if [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then
+            echo "::error::Roblox Open Cloud yayını başarısız oldu (HTTP ${HTTP_STATUS})."
+            exit 1
+          fi
