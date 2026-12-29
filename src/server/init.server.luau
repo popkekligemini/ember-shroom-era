@@ -62,7 +62,12 @@ local placeBlueprintFunc = ensureFunc("PlaceBlueprint")
 local getSnapshotFunc = ensureFunc("GetPlayerSnapshot")
 
 -- 2. Dünya ve servisleri başlat
-WorldBuilder.Build()
+local worldOk, worldErr = pcall(function()
+	WorldBuilder.Build()
+end)
+if not worldOk then
+	warn("[EmberShroomEra] WorldBuilder.Build hatası:", worldErr)
+end
 
 ClanService.SetRemotes(clanUpdatedRemote, notifyRemote)
 ClanService.SetEraUpgradeCallback(function(clan)
@@ -88,7 +93,9 @@ CraftingBuildService.SetDependencies({
 	WorldBuilder = WorldBuilder,
 })
 
-DataService.Start()
+pcall(function()
+	DataService.Start()
+end)
 MantarService.Start()
 WorldBuilder.StartCycles(ClanService, MantarService, notifyRemote)
 
