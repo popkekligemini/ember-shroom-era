@@ -1,10 +1,10 @@
 --!strict
--- WorldBuilder.luau (v0.2)
+-- WorldBuilder.luau (v0.3)
 -- Zengin cok katmanli stilize ortacag adasi:
 -- * Cobblestone merkez meydan + SpawnLocation (pazar tezgahlari, kuyu, fenerler, kamp atesleri, citler)
 -- * Kemerli ahsap koprulu golet, Dunya Bossu Harabe Arenasi, Merkez Bayrak Aniti
 -- * Parlayan dev Ember Mantarlari, cok katmanli Cam & Mese agaclari
--- * Atmosphere, ColorCorrectionEffect, BloomEffect, SunRaysEffect + gece parlayan isiklar!
+-- * v0.3 Atmosphere, ColorCorrectionEffect, BloomEffect, SunRaysEffect, DepthOfField + gece/gun batimi isik dengesi!
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -26,15 +26,17 @@ local capturingClanId: string? = nil
 
 local function setupAtmosphere()
 	Lighting.ClockTime = GameConfig.WORLD.StartClockTime
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = Color3.fromRGB(98, 84, 68)
-	Lighting.OutdoorAmbient = Color3.fromRGB(152, 134, 108)
+	Lighting.Brightness = 2.75
+	Lighting.Ambient = Color3.fromRGB(104, 86, 68)
+	Lighting.OutdoorAmbient = Color3.fromRGB(158, 134, 108)
+	Lighting.EnvironmentDiffuseScale = 0.65
+	Lighting.EnvironmentSpecularScale = 0.45
 	Lighting.GlobalShadows = true
-	Lighting.FogColor = Color3.fromRGB(224, 198, 164)
-	Lighting.FogStart = 210
-	Lighting.FogEnd = 1050
+	Lighting.FogColor = Color3.fromRGB(232, 198, 158)
+	Lighting.FogStart = 220
+	Lighting.FogEnd = 1120
 
-	for _, name in ipairs({ "EmberAtmosphere", "EmberColorCorrection", "EmberBloom", "EmberSunRays" }) do
+	for _, name in ipairs({ "EmberAtmosphere", "EmberColorCorrection", "EmberBloom", "EmberSunRays", "EmberDepthOfField" }) do
 		local old = Lighting:FindFirstChild(name)
 		if old then
 			old:Destroy()
@@ -43,34 +45,42 @@ local function setupAtmosphere()
 
 	local atmo = Instance.new("Atmosphere")
 	atmo.Name = "EmberAtmosphere"
-	atmo.Density = 0.28
-	atmo.Offset = 0.12
-	atmo.Color = Color3.fromRGB(232, 206, 174)
-	atmo.Decay = Color3.fromRGB(168, 128, 92)
-	atmo.Glare = 0.18
-	atmo.Haze = 1.4
+	atmo.Density = 0.3
+	atmo.Offset = 0.14
+	atmo.Color = Color3.fromRGB(238, 204, 166)
+	atmo.Decay = Color3.fromRGB(168, 118, 82)
+	atmo.Glare = 0.24
+	atmo.Haze = 1.65
 	atmo.Parent = Lighting
 
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "EmberColorCorrection"
-	cc.Brightness = 0.04
-	cc.Contrast = 0.08
-	cc.Saturation = 0.16
-	cc.TintColor = Color3.fromRGB(255, 244, 226)
+	cc.Brightness = 0.05
+	cc.Contrast = 0.12
+	cc.Saturation = 0.2
+	cc.TintColor = Color3.fromRGB(255, 240, 218)
 	cc.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "EmberBloom"
-	bloom.Intensity = 0.42
-	bloom.Size = 18
-	bloom.Threshold = 1.1
+	bloom.Intensity = 0.52
+	bloom.Size = 22
+	bloom.Threshold = 1.0
 	bloom.Parent = Lighting
 
 	local sunRays = Instance.new("SunRaysEffect")
 	sunRays.Name = "EmberSunRays"
-	sunRays.Intensity = 0.14
-	sunRays.Spread = 0.72
+	sunRays.Intensity = 0.18
+	sunRays.Spread = 0.8
 	sunRays.Parent = Lighting
+
+	local dof = Instance.new("DepthOfFieldEffect")
+	dof.Name = "EmberDepthOfField"
+	dof.FarIntensity = 0.16
+	dof.FocusDistance = 68
+	dof.InFocusRadius = 90
+	dof.NearIntensity = 0
+	dof.Parent = Lighting
 end
 
 local function makePart(props: {
@@ -167,9 +177,9 @@ function WorldBuilder.Build()
 		Name = "Su",
 		Size = Vector3.new(1400, 4, 1400),
 		Position = Vector3.new(0, -1, 0),
-		Color = Color3.fromRGB(54, 128, 158),
+		Color = Color3.fromRGB(48, 126, 162),
 		Material = Enum.Material.SmoothPlastic,
-		Transparency = 0.22,
+		Transparency = 0.2,
 		CanCollide = false,
 		Parent = worldFolder,
 	})
@@ -188,7 +198,7 @@ function WorldBuilder.Build()
 		Name = "AdaZemini",
 		Size = Vector3.new(r * 2, 8, r * 2),
 		Position = Vector3.new(0, 2, 0),
-		Color = Color3.fromRGB(98, 150, 74),
+		Color = Color3.fromRGB(96, 152, 72),
 		Material = Enum.Material.Grass,
 		Parent = worldFolder,
 	})
@@ -205,7 +215,7 @@ function WorldBuilder.Build()
 			Name = "Tepe_" .. tostring(i),
 			Size = h.Size,
 			Position = h.Pos,
-			Color = Color3.fromRGB(88, 136, 66),
+			Color = Color3.fromRGB(84, 138, 64),
 			Material = Enum.Material.Grass,
 			Parent = worldFolder,
 		})
@@ -228,6 +238,20 @@ function WorldBuilder.Build()
 		Position = Vector3.new(0, 5.85, -62),
 		Color = Color3.fromRGB(174, 164, 146),
 		Material = Enum.Material.Cobblestone,
+		Parent = worldFolder,
+	})
+
+	-- Spawn etrafinda parlayan sicak altin halka
+	makePart({
+		Name = "SpawnRunHalkasi",
+		Size = Vector3.new(0.2, 22, 22),
+		Position = szPos + Vector3.new(0, 0.56, 0),
+		Orientation = Vector3.new(0, 0, 90),
+		Color = Color3.fromRGB(246, 198, 92),
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		Transparency = 0.45,
+		CanCollide = false,
 		Parent = worldFolder,
 	})
 
@@ -275,9 +299,9 @@ function WorldBuilder.Build()
 
 	-- Parlayan dev Ember Mantarlari
 	local mushroomColors = {
-		Color3.fromRGB(246, 134, 58),
-		Color3.fromRGB(236, 182, 72),
-		Color3.fromRGB(222, 92, 148),
+		Color3.fromRGB(248, 138, 56),
+		Color3.fromRGB(242, 186, 72),
+		Color3.fromRGB(226, 94, 152),
 	}
 	for i = 1, 14 do
 		local ang = math.rad(i * 25.7)
@@ -310,7 +334,7 @@ function WorldBuilder.Build()
 end
 
 function WorldBuilder.StartCycles(clanService: any, mantarService: any, notifyRemote: RemoteEvent)
-	-- Yumusak gun/gece dongusu + gece parlayan isiklar
+	-- Yumusak gun/gece dongusu + ay isigi / gun batimi renk dengesi + gece parlayan isiklar
 	task.spawn(function()
 		local clockPerSecond = 24 / (GameConfig.WORLD.DayCycleMinutes * 60)
 		while true do
@@ -318,7 +342,9 @@ function WorldBuilder.StartCycles(clanService: any, mantarService: any, notifyRe
 			local t = (Lighting.ClockTime + clockPerSecond * 0.25) % 24
 			Lighting.ClockTime = t
 			local isNight = t < 6.2 or t > 18.8
-			local targetBrightness = if isNight then 2.9 else 1.5
+			local targetBrightness = if isNight then 3.2 else 1.6
+			Lighting.Ambient = if isNight then Color3.fromRGB(72, 82, 112) else Color3.fromRGB(104, 86, 68)
+			Lighting.OutdoorAmbient = if isNight then Color3.fromRGB(98, 112, 148) else Color3.fromRGB(158, 134, 108)
 			for _, pl in ipairs(PropBuilder.GetNightLights()) do
 				if pl.Parent then
 					pl.Brightness = targetBrightness
