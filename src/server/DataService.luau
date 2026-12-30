@@ -1,6 +1,6 @@
 --!strict
--- DataService.luau
--- Yalnızca kalıcı PlayerData saklar: Mantar, açılan ırklar/büyüler/ünvanlar, temel istatistikler.
+-- DataService.luau (v0.3)
+-- Yalnızca kalıcı PlayerData saklar: Mantar, Yaş, açılan ırklar/büyüler/ünvanlar, temel istatistikler.
 -- Sunucu başına sıfırlanan klan veya harita blokları buraya YAZILMAZ.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -14,6 +14,7 @@ local Races = require(Shared:WaitForChild("Races"))
 export type PlayerData = {
 	Version: number,
 	Mantar: number,
+	Age: number,
 	SelectedRace: string,
 	UnlockedRaces: { [string]: boolean },
 	UnlockedSpells: { [string]: boolean },
@@ -38,8 +39,9 @@ local initialized = false
 
 local function getDefaultData(): PlayerData
 	return {
-		Version = 1,
+		Version = 2,
 		Mantar = GameConfig.MANTAR.StartingMantar,
+		Age = GameConfig.GROWTH.StartingAge,
 		SelectedRace = "Insan",
 		UnlockedRaces = {
 			Insan = true,
@@ -68,6 +70,9 @@ local function reconcile(loaded: any): PlayerData
 	end
 
 	defaults.Mantar = if type(loaded.Mantar) == "number" then math.max(0, math.floor(loaded.Mantar)) else defaults.Mantar
+	if type(loaded.Age) == "number" then
+		defaults.Age = math.max(GameConfig.GROWTH.StartingAge, math.floor(loaded.Age))
+	end
 	if type(loaded.UnlockedRaces) == "table" then
 		for raceId, unlocked in pairs(loaded.UnlockedRaces) do
 			if type(raceId) == "string" and unlocked == true then
@@ -198,8 +203,20 @@ function DataService.SyncAttributes(player: Player)
 		return
 	end
 	player:SetAttribute("Mantar", data.Mantar)
+	player:SetAttribute("Age", data.Age)
 	player:SetAttribute("SelectedRace", data.SelectedRace)
 	player:SetAttribute("ActiveTitle", data.ActiveTitle)
+end
+
+function DataService.SetAge(player: Player, newAge: number): number
+	local clamped = math.max(GameConfig.GROWTH.StartingAge, math.floor(newAge))
+	local data = cache[player.UserId]
+	if data then
+		data.Age = clamped
+		dirty[player.UserId] = true
+	end
+	player:SetAttribute("Age", clamped)
+	return clamped
 end
 
 function DataService.AddMantar(player: Player, amount: number): number
