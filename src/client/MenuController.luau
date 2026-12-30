@@ -1,6 +1,6 @@
 --!strict
--- MenuController.luau (v0.2)
--- Canli donen menu kamerasi + parlak amber/altin fantastik UI + istatistik cubuklu irk kartlari.
+-- MenuController.luau (v0.3)
+-- Canli donen menu kamerasi + parlak altin/bronz fantastik UI + PopIn animasyon + yas/boy rozeti + mobil uyumlu kartlar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +16,9 @@ local MenuController = {}
 
 local localPlayer = Players.LocalPlayer
 local screenGui: ScreenGui? = nil
+local panelFrame: Frame? = nil
 local mantarLabel: TextLabel? = nil
+local ageBadgeLabel: TextLabel? = nil
 local statusLabel: TextLabel? = nil
 local raceCards: { [string]: { Frame: Frame, Button: TextButton, Badge: TextLabel } } = {}
 local unlockedRaces: { [string]: boolean } = { Insan = true, Ork = true }
@@ -61,7 +63,15 @@ end
 local function refreshMantar()
 	if mantarLabel then
 		local m = localPlayer:GetAttribute("Mantar") or 0
-		mantarLabel.Text = ("🍄 Mantar: %s"):format(tostring(m))
+		mantarLabel.Text = ("🍄 %s"):format(tostring(m))
+	end
+end
+
+local function refreshAge()
+	if ageBadgeLabel then
+		local a = localPlayer:GetAttribute("Age") or GameConfig.GROWTH.StartingAge
+		local st = (localPlayer:GetAttribute("AgeStage") :: string?) or "Çocuk"
+		ageBadgeLabel.Text = ("⏳ %d Yaş • %s"):format(a, st)
 	end
 end
 
@@ -78,7 +88,7 @@ local function refreshRaceCards()
 		if isSelected then
 			if stroke then
 				stroke.Color = UiTheme.Colors.Gold
-				stroke.Thickness = 2.8
+				stroke.Thickness = 3.0
 				stroke.Transparency = 0
 			end
 			card.Button.BackgroundColor3 = UiTheme.Colors.Amber
@@ -94,7 +104,7 @@ local function refreshRaceCards()
 			card.Button.BackgroundColor3 = UiTheme.Colors.Emerald
 			card.Button.Text = "SEÇ"
 			card.Badge.Text = "Açık"
-			card.Badge.TextColor3 = Color3.fromRGB(132, 224, 152)
+			card.Badge.TextColor3 = Color3.fromRGB(132, 228, 156)
 		else
 			if stroke then
 				stroke.Color = Color3.fromRGB(118, 102, 86)
@@ -113,11 +123,15 @@ function MenuController.Open()
 	if screenGui then
 		screenGui.Enabled = true
 	end
+	if panelFrame then
+		UiTheme.PopIn(panelFrame, UDim2.new(0.92, 0, 0.88, 0), 0.28)
+	end
 	if setInMenuRemote then
 		setInMenuRemote:FireServer(true)
 	end
 	startMenuCamera()
 	refreshMantar()
+	refreshAge()
 	refreshRaceCards()
 end
 
@@ -149,7 +163,7 @@ local function addStatBar(parent: Instance, labelText: string, value: number, yO
 	local back = Instance.new("Frame")
 	back.Size = UDim2.new(0.46, 0, 0, 7)
 	back.Position = UDim2.new(0.48, 0, 0, yOffset + 4)
-	back.BackgroundColor3 = Color3.fromRGB(32, 26, 22)
+	back.BackgroundColor3 = Color3.fromRGB(28, 22, 18)
 	back.BorderSizePixel = 0
 	back.Parent = parent
 	UiTheme.ApplyCorner(back, 4)
@@ -175,24 +189,27 @@ function MenuController.Init(onPlay: () -> ())
 
 	local bg = Instance.new("Frame")
 	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(20, 15, 12)
-	bg.BackgroundTransparency = 0.36
+	bg.BackgroundColor3 = Color3.fromRGB(18, 13, 10)
+	bg.BackgroundTransparency = 0.34
 	bg.Parent = gui
 
 	local panel = Instance.new("Frame")
-	panel.Size = UDim2.new(0.9, 0, 0.86, 0)
+	panel.Size = UDim2.new(0.92, 0, 0.88, 0)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.BackgroundColor3 = UiTheme.Colors.Panel
-	panel.BackgroundTransparency = 0.08
+	panel.BackgroundTransparency = 0.06
 	panel.BorderSizePixel = 0
+	panel.ZIndex = 2
 	panel.Parent = bg
-	UiTheme.ApplyCorner(panel, 18)
-	UiTheme.ApplyStroke(panel, UiTheme.Colors.Gold, 2.2, 0.15)
-	UiTheme.ApplyGradient(panel, Color3.fromRGB(52, 40, 30), Color3.fromRGB(28, 22, 18), 90)
+	UiTheme.ApplyCorner(panel, 20)
+	UiTheme.ApplyStroke(panel, UiTheme.Colors.Gold, 2.4, 0.12)
+	UiTheme.ApplyGradient(panel, Color3.fromRGB(58, 44, 32), Color3.fromRGB(26, 20, 16), 90)
+	UiTheme.ApplyShadow(panel, 8, 22)
+	panelFrame = panel
 
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(0.66, 0, 0, 44)
+	title.Size = UDim2.new(0.56, 0, 0, 44)
 	title.Position = UDim2.fromOffset(22, 12)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.GothamBlack
@@ -203,64 +220,83 @@ function MenuController.Init(onPlay: () -> ())
 	title.Parent = panel
 
 	local subtitle = Instance.new("TextLabel")
-	subtitle.Size = UDim2.new(0.6, 0, 0, 20)
+	subtitle.Size = UDim2.new(0.56, 0, 0, 20)
 	subtitle.Position = UDim2.fromOffset(24, 54)
 	subtitle.BackgroundTransparency = 1
-	subtitle.Font = Enum.Font.Gotham
+	subtitle.Font = Enum.Font.GothamSemibold
 	subtitle.TextXAlignment = Enum.TextXAlignment.Left
-	subtitle.Text = "v" .. GameConfig.VERSION .. " • Taş → Demir → Kale • 100 Oyuncu"
+	subtitle.Text = "v" .. GameConfig.VERSION .. " • Ölümsüz & Her 200sn Yaşlanma • 100 Oyuncu"
 	subtitle.TextColor3 = UiTheme.Colors.Muted
-	subtitle.TextSize = 13
+	subtitle.TextSize = 12
 	subtitle.Parent = panel
 
+	-- Sag ust Yas & Mantar rozetleri
+	local ageBadge = Instance.new("Frame")
+	ageBadge.Size = UDim2.fromOffset(146, 36)
+	ageBadge.Position = UDim2.new(1, -290, 0, 20)
+	ageBadge.BackgroundColor3 = UiTheme.Colors.PanelSoft
+	ageBadge.Parent = panel
+	UiTheme.ApplyCorner(ageBadge, 12)
+	UiTheme.ApplyStroke(ageBadge, UiTheme.Colors.Bronze, 1.4, 0.2)
+
+	ageBadgeLabel = Instance.new("TextLabel")
+	ageBadgeLabel.Size = UDim2.fromScale(1, 1)
+	ageBadgeLabel.BackgroundTransparency = 1
+	ageBadgeLabel.Font = Enum.Font.GothamBold
+	ageBadgeLabel.Text = "⏳ 12 Yaş • Çocuk"
+	ageBadgeLabel.TextColor3 = UiTheme.Colors.Parchment
+	ageBadgeLabel.TextSize = 13
+	ageBadgeLabel.Parent = ageBadge
+
 	local mantarBadge = Instance.new("Frame")
-	mantarBadge.Size = UDim2.fromOffset(170, 38)
-	mantarBadge.Position = UDim2.new(1, -192, 0, 20)
+	mantarBadge.Size = UDim2.fromOffset(122, 36)
+	mantarBadge.Position = UDim2.new(1, -138, 0, 20)
 	mantarBadge.BackgroundColor3 = UiTheme.Colors.PanelSoft
 	mantarBadge.Parent = panel
 	UiTheme.ApplyCorner(mantarBadge, 12)
-	UiTheme.ApplyStroke(mantarBadge, UiTheme.Colors.Amber, 1.4, 0.25)
+	UiTheme.ApplyStroke(mantarBadge, UiTheme.Colors.Gold, 1.4, 0.2)
 
 	mantarLabel = Instance.new("TextLabel")
 	mantarLabel.Size = UDim2.fromScale(1, 1)
 	mantarLabel.BackgroundTransparency = 1
 	mantarLabel.Font = Enum.Font.GothamBold
-	mantarLabel.Text = "🍄 Mantar: 0"
+	mantarLabel.Text = "🍄 0"
 	mantarLabel.TextColor3 = UiTheme.Colors.Gold
 	mantarLabel.TextSize = 15
 	mantarLabel.Parent = mantarBadge
 
 	statusLabel = Instance.new("TextLabel")
 	statusLabel.Size = UDim2.new(0.92, 0, 0, 22)
-	statusLabel.Position = UDim2.new(0.04, 0, 0.78, 0)
+	statusLabel.Position = UDim2.new(0.04, 0, 0.77, 0)
 	statusLabel.BackgroundTransparency = 1
 	statusLabel.Font = Enum.Font.GothamSemibold
-	statusLabel.Text = "Irkını seç ve adaya in! (Menüdeyken Mantar sayacı duraklar)"
+	statusLabel.Text = "Irkını seç ve adaya in! (Menüdeyken Mantar & Yaş sayacı duraklar)"
 	statusLabel.TextColor3 = UiTheme.Colors.Parchment
 	statusLabel.TextSize = 13
 	statusLabel.Parent = panel
 
 	local raceRow = Instance.new("Frame")
-	raceRow.Size = UDim2.new(0.94, 0, 0.56, 0)
-	raceRow.Position = UDim2.new(0.03, 0, 0.2, 0)
+	raceRow.Size = UDim2.new(0.95, 0, 0.56, 0)
+	raceRow.Position = UDim2.new(0.025, 0, 0.19, 0)
 	raceRow.BackgroundTransparency = 1
 	raceRow.Parent = panel
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0.018, 0)
+	layout.Padding = UDim.new(0.016, 0)
 	layout.Parent = raceRow
 
 	for _, raceId in ipairs({ "Insan", "Ork", "Elf", "Cuce" }) do
 		local def = Races[raceId]
 		local card = Instance.new("Frame")
 		card.Name = "Card_" .. raceId
-		card.Size = UDim2.new(0.235, 0, 0.98, 0)
+		card.Size = UDim2.new(0.236, 0, 0.98, 0)
 		card.BackgroundColor3 = UiTheme.Colors.PanelSoft
 		card.Parent = raceRow
 		UiTheme.ApplyCorner(card, 14)
-		UiTheme.ApplyStroke(card, def.Colors.Primary, 1.6, 0.25)
+		UiTheme.ApplyStroke(card, def.Colors.Primary, 1.8, 0.2)
+		UiTheme.ApplyGradient(card, Color3.fromRGB(62, 48, 38), Color3.fromRGB(36, 28, 22), 90)
 
 		local header = Instance.new("Frame")
 		header.Size = UDim2.new(1, 0, 0, 44)
@@ -325,10 +361,10 @@ function MenuController.Init(onPlay: () -> ())
 		local btn = UiTheme.MakeButton(
 			card,
 			"SEÇ",
-			UDim2.new(0.88, 0, 0, 34),
-			UDim2.new(0.06, 0, 1, -42),
+			UDim2.new(0.88, 0, 0, 38),
+			UDim2.new(0.06, 0, 1, -46),
 			UiTheme.Colors.Emerald,
-			13
+			14
 		)
 
 		btn.Activated:Connect(function()
@@ -348,6 +384,7 @@ function MenuController.Init(onPlay: () -> ())
 				end
 			end
 			refreshMantar()
+			refreshAge()
 			refreshRaceCards()
 		end)
 
@@ -357,7 +394,7 @@ function MenuController.Init(onPlay: () -> ())
 	local playBtn = UiTheme.MakeButton(
 		panel,
 		"⚔  OYNA  ⚔",
-		UDim2.new(0.38, 0, 0, 50),
+		UDim2.new(0.4, 0, 0, 52),
 		UDim2.new(0.5, 0, 0.9, 0),
 		UiTheme.Colors.Amber,
 		22
@@ -390,10 +427,13 @@ function MenuController.Init(onPlay: () -> ())
 			end
 		end
 		refreshMantar()
+		refreshAge()
 		refreshRaceCards()
 	end)
 
 	localPlayer:GetAttributeChangedSignal("Mantar"):Connect(refreshMantar)
+	localPlayer:GetAttributeChangedSignal("Age"):Connect(refreshAge)
+	localPlayer:GetAttributeChangedSignal("AgeStage"):Connect(refreshAge)
 	localPlayer:GetAttributeChangedSignal("SelectedRace"):Connect(refreshRaceCards)
 
 	MenuController.Open()
