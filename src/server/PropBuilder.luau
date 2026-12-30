@@ -1,5 +1,5 @@
 --!strict
--- PropBuilder.luau (v0.2)
+-- PropBuilder.luau (v0.3)
 -- Cok parcali stilize fantastik ortacag modelleri:
 -- * Fener direkleri, sancak direkleri, tas kuyu, pazar tezgahlari, kasalar/ficilar, saman balyalari, citler
 -- * Titreyen kamp atesleri (PointLight + ParticleEmitter)
@@ -104,10 +104,11 @@ function PropBuilder.CreateLanternPost(parent: Instance, pos: Vector3, rotDeg: n
 	})
 	local bulb = makePart({
 		Name = "FenerIsik",
-		Size = Vector3.new(1.1, 1.4, 1.1),
+		Size = Vector3.new(1.25, 1.45, 1.25),
 		CFrame = baseCF * CFrame.new(0, 7.8, 1.9),
-		Color = Color3.fromRGB(255, 198, 92),
+		Color = Color3.fromRGB(255, 204, 96),
 		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Ball,
 		CanCollide = false,
 		CastShadow = false,
 		Parent = m,
@@ -121,7 +122,7 @@ function PropBuilder.CreateLanternPost(parent: Instance, pos: Vector3, rotDeg: n
 		CanCollide = false,
 		Parent = m,
 	})
-	addWarmLight(bulb, Color3.fromRGB(255, 186, 84), 26, 1.8, true)
+	addWarmLight(bulb, Color3.fromRGB(255, 192, 88), 30, 2.0, true)
 	m.Parent = parent
 end
 
@@ -398,7 +399,7 @@ function PropBuilder.CreateCampfire(parent: Instance, pos: Vector3)
 	embers.Color = ColorSequence.new(Color3.fromRGB(255, 214, 96), Color3.fromRGB(238, 92, 32))
 	embers.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.05) })
 	embers.Lifetime = NumberRange.new(0.8, 1.8)
-	embers.Rate = 18
+	embers.Rate = 24
 	embers.Speed = NumberRange.new(3, 6)
 	embers.SpreadAngle = Vector2.new(24, 24)
 	embers.LightEmission = 1
@@ -540,7 +541,7 @@ function PropBuilder.CreateGiantMushroom(parent: Instance, pos: Vector3, scale: 
 	spores.Color = ColorSequence.new(capColor, Color3.fromRGB(255, 238, 178))
 	spores.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.08) })
 	spores.Lifetime = NumberRange.new(2.2, 4.0)
-	spores.Rate = 7
+	spores.Rate = 10
 	spores.Speed = NumberRange.new(1.0, 2.4)
 	spores.SpreadAngle = Vector2.new(35, 35)
 	spores.LightEmission = 1
