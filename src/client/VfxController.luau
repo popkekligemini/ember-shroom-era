@@ -1,7 +1,7 @@
 --!strict
--- VfxController.luau (v0.2)
+-- VfxController.luau (v0.3)
 -- Istemci tarafli VFX: ucan hasar sayilari, kivilcim patlamalari, kamera mikro-sarsintisi,
--- irk yetenek auralari (Savas Narasi, Ofke Atilisi, Ruzgar Adimi, Demir Deri) ve Cag atlama kutlamasi.
+-- irk yetenek auralari, Cag atlama ve Yas/Boy buyumesi (AgeUp) kutlama efekti.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -20,7 +20,7 @@ local function spawnFloatingDamage(pos: Vector3, amount: number, color: Color3)
 
 	local bb = Instance.new("BillboardGui")
 	bb.Adornee = p
-	bb.Size = UDim2.fromOffset(72, 28)
+	bb.Size = UDim2.fromOffset(78, 30)
 	bb.AlwaysOnTop = true
 	bb.Parent = p
 
@@ -30,12 +30,12 @@ local function spawnFloatingDamage(pos: Vector3, amount: number, color: Color3)
 	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = "-" .. tostring(amount)
 	lbl.TextColor3 = color
-	lbl.TextStrokeTransparency = 0.2
+	lbl.TextStrokeTransparency = 0.15
 	lbl.TextScaled = true
 	lbl.Parent = bb
 
 	TweenService:Create(p, TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = p.Position + Vector3.new(0, 4.2, 0),
+		Position = p.Position + Vector3.new(0, 4.4, 0),
 	}):Play()
 	TweenService:Create(lbl, TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 		TextTransparency = 1,
@@ -54,13 +54,13 @@ local function spawnRing(pos: Vector3, color: Color3, maxRadius: number, duratio
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Material = Enum.Material.Neon
 	ring.Color = color
-	ring.Transparency = 0.25
+	ring.Transparency = 0.22
 	ring.Size = Vector3.new(0.4, 2, 2)
 	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
 	ring.Parent = Workspace
 
 	TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.25, maxRadius * 2, maxRadius * 2),
+		Size = Vector3.new(0.22, maxRadius * 2, maxRadius * 2),
 		Transparency = 1,
 	}):Play()
 
@@ -79,9 +79,9 @@ local function spawnSparks(pos: Vector3, color: Color3, count: number)
 	host.Parent = Workspace
 
 	local em = Instance.new("ParticleEmitter")
-	em.Color = ColorSequence.new(color, Color3.fromRGB(255, 240, 198))
+	em.Color = ColorSequence.new(color, Color3.fromRGB(255, 242, 204))
 	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
-	em.Lifetime = NumberRange.new(0.25, 0.55)
+	em.Lifetime = NumberRange.new(0.28, 0.62)
 	em.Speed = NumberRange.new(8, 18)
 	em.SpreadAngle = Vector2.new(180, 180)
 	em.LightEmission = 1
@@ -89,7 +89,7 @@ local function spawnSparks(pos: Vector3, color: Color3, count: number)
 	em.Parent = host
 	em:Emit(count)
 
-	task.delay(0.7, function()
+	task.delay(0.75, function()
 		host:Destroy()
 	end)
 end
@@ -101,7 +101,11 @@ local function microShake(intensity: number)
 	end
 	task.spawn(function()
 		for _ = 1, 4 do
-			local offset = Vector3.new((math.random() - 0.5) * intensity, (math.random() - 0.5) * intensity, 0)
+			local offset = Vector3.new(
+				(math.random() - 0.5) * intensity,
+				(math.random() - 0.5) * intensity,
+				0
+			)
 			cam.CFrame = cam.CFrame * CFrame.new(offset)
 			task.wait(0.025)
 		end
@@ -153,6 +157,9 @@ function VfxController.Init()
 		elseif kind == "EraUp" then
 			spawnRing(pos, Color3.fromRGB(255, 214, 78), 32, 1.1)
 			spawnSparks(pos + Vector3.new(0, 6, 0), Color3.fromRGB(255, 224, 118), 42)
+		elseif kind == "AgeUp" then
+			spawnRing(pos - Vector3.new(0, 2, 0), Color3.fromRGB(252, 216, 108), 10, 0.9)
+			spawnSparks(pos + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 234, 152), 20)
 		end
 	end)
 end
