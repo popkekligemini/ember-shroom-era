@@ -1,7 +1,7 @@
 --!strict
--- init.server.luau (v0.2)
+-- init.server.luau (v0.3)
 -- Ember Shroom Era: Civilizations — Ana sunucu baslatici.
--- CharacterStyler, VfxEvent, guvenli WorldBuilder & DataService baslatma.
+-- GrowthService (yas/boy buyumesi), CharacterStyler (ozel avatar), VfxEvent, guvenli WorldBuilder & DataService.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,7 @@ local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local CombatService = require(script:WaitForChild("CombatService"))
 local CraftingBuildService = require(script:WaitForChild("CraftingBuildService"))
 local CharacterStyler = require(script:WaitForChild("CharacterStyler"))
+local GrowthService = require(script:WaitForChild("GrowthService"))
 
 -- 1. Remote klasoru
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -102,10 +103,18 @@ CraftingBuildService.SetDependencies({
 	WorldBuilder = WorldBuilder,
 })
 
+GrowthService.SetDependencies({
+	DataService = DataService,
+	CharacterStyler = CharacterStyler,
+	NotifyRemote = notifyRemote,
+	VfxRemote = vfxRemote,
+})
+
 pcall(function()
 	DataService.Start()
 end)
 MantarService.Start()
+GrowthService.Start()
 WorldBuilder.StartCycles(ClanService, MantarService, notifyRemote)
 
 -- 3. Oyuncu giris/cikis
@@ -116,20 +125,26 @@ Players.PlayerAdded:Connect(function(player)
 	player:SetAttribute("ClanName", "Klansız")
 	player:SetAttribute("ClanEra", 1)
 	player:SetAttribute("EquippedWeapon", "Mizrak")
+	player:SetAttribute("Age", GameConfig.GROWTH.StartingAge)
+	player:SetAttribute("AgeStage", GrowthService.GetStageLabel(GameConfig.GROWTH.StartingAge))
+	player:SetAttribute("HeightScale", GrowthService.GetHeightScale(GameConfig.GROWTH.StartingAge))
 
 	pcall(function()
 		DataService.LoadPlayer(player)
 	end)
 	ClanService.SyncPlayerAttributes(player)
+	GrowthService.SyncPlayer(player)
 
 	player.CharacterAdded:Connect(function(char)
 		task.defer(function()
 			CharacterStyler.ApplyRace(player, char)
+			GrowthService.SyncPlayer(player)
 			CombatService.SetWeapon(player, CombatService.GetWeapon(player))
 		end)
 	end)
 	if player.Character then
 		CharacterStyler.ApplyRace(player, player.Character)
+		GrowthService.SyncPlayer(player)
 		CombatService.SetWeapon(player, "Mizrak")
 	end
 	ClanService.BroadcastState()
@@ -140,6 +155,7 @@ Players.PlayerRemoving:Connect(function(player)
 	ClanService.CleanupPlayer(player)
 	CombatService.CleanupPlayer(player)
 	CraftingBuildService.CleanupPlayer(player)
+	GrowthService.CleanupPlayer(player)
 	pcall(function()
 		DataService.ReleasePlayer(player)
 	end)
@@ -211,6 +227,7 @@ selectRaceFunc.OnServerInvoke = function(player, raceId: string)
 	local ok, msg = DataService.SelectRace(player, raceId)
 	if ok and player.Character then
 		CharacterStyler.ApplyRace(player, player.Character)
+		GrowthService.SyncPlayer(player)
 		CombatService.AttachWeaponVisual(player, CombatService.GetWeapon(player))
 	end
 	return { Ok = ok, Message = msg, Data = DataService.GetData(player) }
