@@ -1,9 +1,9 @@
 --!strict
--- HudController.luau (v0.2)
--- Modern mobil uyumlu fantastik HUD:
+-- HudController.luau (v0.3)
+-- Modern mobil uyumlu fantastik HUD (GM 20 Pro dostu dokunmatik boyutlar):
 -- * Ust orta Klan/Cag/Bayrak durum hapi
--- * Alt sol can cubugu + Mantar rozeti + irk yetenegi
--- * Alt sag dokunmatik savas dugmeleri
+-- * Alt sol can cubugu + Mantar rozeti + Yas & Gelisim Evresi gostergesi
+-- * Alt sag buyutulmus dokunmatik savas dugmeleri
 -- * 3 sekmeli Uretim (Crafting) paneli (Hizli / Calisma Masasi / Ocak & Sunak)
 -- * Maliyet gostergeli Blueprint secici
 
@@ -24,6 +24,7 @@ local screenGui: ScreenGui? = nil
 local hpFill: Frame? = nil
 local hpText: TextLabel? = nil
 local mantarLabel: TextLabel? = nil
+local ageLabel: TextLabel? = nil
 local clanPillText: TextLabel? = nil
 local toastLabel: TextLabel? = nil
 local drawerFrame: Frame? = nil
@@ -94,14 +95,14 @@ function HudController.Init(callbacks: {
 
 	-- Ust orta Klan / Cag durum hapi
 	local pill = Instance.new("Frame")
-	pill.Size = UDim2.fromOffset(290, 34)
+	pill.Size = UDim2.fromOffset(298, 36)
 	pill.Position = UDim2.new(0.5, 0, 0, 10)
 	pill.AnchorPoint = Vector2.new(0.5, 0)
 	pill.BackgroundColor3 = UiTheme.Colors.Panel
-	pill.BackgroundTransparency = 0.14
+	pill.BackgroundTransparency = 0.1
 	pill.Parent = gui
-	UiTheme.ApplyCorner(pill, 17)
-	UiTheme.ApplyStroke(pill, UiTheme.Colors.Gold, 1.4, 0.3)
+	UiTheme.ApplyCorner(pill, 18)
+	UiTheme.ApplyStroke(pill, UiTheme.Colors.Gold, 1.5, 0.25)
 
 	clanPillText = Instance.new("TextLabel")
 	clanPillText.Size = UDim2.fromScale(1, 1)
@@ -114,41 +115,42 @@ function HudController.Init(callbacks: {
 
 	-- Bildirim etiketi
 	toastLabel = Instance.new("TextLabel")
-	toastLabel.Size = UDim2.fromOffset(330, 30)
-	toastLabel.Position = UDim2.new(0.5, 0, 0, 50)
+	toastLabel.Size = UDim2.fromOffset(334, 32)
+	toastLabel.Position = UDim2.new(0.5, 0, 0, 52)
 	toastLabel.AnchorPoint = Vector2.new(0.5, 0)
 	toastLabel.BackgroundColor3 = UiTheme.Colors.PanelSoft
-	toastLabel.BackgroundTransparency = 0.08
+	toastLabel.BackgroundTransparency = 0.06
 	toastLabel.Font = Enum.Font.GothamBold
 	toastLabel.TextColor3 = UiTheme.Colors.Gold
 	toastLabel.TextSize = 13
 	toastLabel.Visible = false
 	toastLabel.Parent = gui
-	UiTheme.ApplyCorner(toastLabel, 10)
-	UiTheme.ApplyStroke(toastLabel, UiTheme.Colors.Amber, 1.2, 0.35)
+	UiTheme.ApplyCorner(toastLabel, 11)
+	UiTheme.ApplyStroke(toastLabel, UiTheme.Colors.Amber, 1.3, 0.25)
 
-	-- Alt sol HP & Mantar karti
+	-- Alt sol HP, Mantar ve Yas/Evre karti
 	local leftCard = Instance.new("Frame")
-	leftCard.Size = UDim2.fromOffset(224, 70)
-	leftCard.Position = UDim2.new(0, 12, 1, -82)
+	leftCard.Size = UDim2.fromOffset(238, 92)
+	leftCard.Position = UDim2.new(0, 12, 1, -104)
 	leftCard.BackgroundColor3 = UiTheme.Colors.Panel
-	leftCard.BackgroundTransparency = 0.14
+	leftCard.BackgroundTransparency = 0.1
 	leftCard.Parent = gui
-	UiTheme.ApplyCorner(leftCard, 12)
-	UiTheme.ApplyStroke(leftCard, UiTheme.Colors.Gold, 1.3, 0.35)
+	UiTheme.ApplyCorner(leftCard, 14)
+	UiTheme.ApplyStroke(leftCard, UiTheme.Colors.Gold, 1.4, 0.28)
+	UiTheme.ApplyGradient(leftCard, Color3.fromRGB(54, 42, 32), Color3.fromRGB(30, 23, 18), 90)
 
 	local hpBack = Instance.new("Frame")
-	hpBack.Size = UDim2.new(1, -20, 0, 18)
+	hpBack.Size = UDim2.new(1, -20, 0, 20)
 	hpBack.Position = UDim2.fromOffset(10, 10)
 	hpBack.BackgroundColor3 = UiTheme.Colors.HpBack
 	hpBack.Parent = leftCard
-	UiTheme.ApplyCorner(hpBack, 8)
+	UiTheme.ApplyCorner(hpBack, 9)
 
 	hpFill = Instance.new("Frame")
 	hpFill.Size = UDim2.fromScale(1, 1)
-	hpFill.BackgroundColor3 = UiTheme.Colors.HpRed
+	hpFill.BackgroundColor3 = UiTheme.Colors.HpGreen
 	hpFill.Parent = hpBack
-	UiTheme.ApplyCorner(hpFill, 8)
+	UiTheme.ApplyCorner(hpFill, 9)
 
 	hpText = Instance.new("TextLabel")
 	hpText.Size = UDim2.fromScale(1, 1)
@@ -160,37 +162,48 @@ function HudController.Init(callbacks: {
 	hpText.Parent = hpBack
 
 	mantarLabel = Instance.new("TextLabel")
-	mantarLabel.Size = UDim2.new(1, -20, 0, 24)
+	mantarLabel.Size = UDim2.new(1, -20, 0, 22)
 	mantarLabel.Position = UDim2.fromOffset(10, 36)
 	mantarLabel.BackgroundTransparency = 1
 	mantarLabel.Font = Enum.Font.GothamBold
 	mantarLabel.TextXAlignment = Enum.TextXAlignment.Left
 	mantarLabel.TextColor3 = UiTheme.Colors.Gold
-	mantarLabel.TextSize = 14
+	mantarLabel.TextSize = 13
 	mantarLabel.Text = "🍄 Mantar: 0"
 	mantarLabel.Parent = leftCard
 
-	-- Sag ust hizli dugmeler
-	local menuBtn = UiTheme.MakeButton(gui, "Menü", UDim2.fromOffset(66, 34), UDim2.new(1, -78, 0, 10), Color3.fromRGB(98, 72, 48), 12)
+	ageLabel = Instance.new("TextLabel")
+	ageLabel.Size = UDim2.new(1, -20, 0, 22)
+	ageLabel.Position = UDim2.fromOffset(10, 60)
+	ageLabel.BackgroundTransparency = 1
+	ageLabel.Font = Enum.Font.GothamSemibold
+	ageLabel.TextXAlignment = Enum.TextXAlignment.Left
+	ageLabel.TextColor3 = UiTheme.Colors.Parchment
+	ageLabel.TextSize = 13
+	ageLabel.Text = "⏳ 12 Yaş • Çocuk"
+	ageLabel.Parent = leftCard
+
+	-- Sag ust hizli dugmeler (mobil dokunmatik dostu 38px yukseklik)
+	local menuBtn = UiTheme.MakeButton(gui, "Menü", UDim2.fromOffset(68, 38), UDim2.new(1, -78, 0, 10), Color3.fromRGB(102, 74, 48), 13)
 	menuBtn.Activated:Connect(function()
 		callbacks.OnSelectBlueprint(nil)
 		callbacks.OnOpenMenu()
 	end)
 
-	local craftBtn = UiTheme.MakeButton(gui, "Üretim", UDim2.fromOffset(72, 34), UDim2.new(1, -156, 0, 10), UiTheme.Colors.Emerald, 12)
-	local buildBtn = UiTheme.MakeButton(gui, "İnşa", UDim2.fromOffset(64, 34), UDim2.new(1, -226, 0, 10), UiTheme.Colors.Purple, 12)
-	local clanBtn = UiTheme.MakeButton(gui, "Klan", UDim2.fromOffset(64, 34), UDim2.new(1, -296, 0, 10), UiTheme.Colors.Amber, 12)
+	local craftBtn = UiTheme.MakeButton(gui, "Üretim", UDim2.fromOffset(74, 38), UDim2.new(1, -158, 0, 10), UiTheme.Colors.Emerald, 13)
+	local buildBtn = UiTheme.MakeButton(gui, "İnşa", UDim2.fromOffset(66, 38), UDim2.new(1, -230, 0, 10), UiTheme.Colors.Purple, 13)
+	local clanBtn = UiTheme.MakeButton(gui, "Klan", UDim2.fromOffset(66, 38), UDim2.new(1, -302, 0, 10), UiTheme.Colors.Amber, 13)
 
 	-- Sag cekmece
 	drawerFrame = Instance.new("Frame")
-	drawerFrame.Size = UDim2.fromOffset(278, 290)
-	drawerFrame.Position = UDim2.new(1, -290, 0, 52)
+	drawerFrame.Size = UDim2.fromOffset(286, 298)
+	drawerFrame.Position = UDim2.new(1, -296, 0, 56)
 	drawerFrame.BackgroundColor3 = UiTheme.Colors.Panel
-	drawerFrame.BackgroundTransparency = 0.06
+	drawerFrame.BackgroundTransparency = 0.05
 	drawerFrame.Visible = false
 	drawerFrame.Parent = gui
 	UiTheme.ApplyCorner(drawerFrame, 14)
-	UiTheme.ApplyStroke(drawerFrame, UiTheme.Colors.Gold, 1.6, 0.25)
+	UiTheme.ApplyStroke(drawerFrame, UiTheme.Colors.Gold, 1.6, 0.2)
 
 	drawerTitle = Instance.new("TextLabel")
 	drawerTitle.Size = UDim2.new(1, -46, 0, 28)
@@ -202,7 +215,7 @@ function HudController.Init(callbacks: {
 	drawerTitle.TextSize = 14
 	drawerTitle.Parent = drawerFrame
 
-	local closeDrawer = UiTheme.MakeButton(drawerFrame, "X", UDim2.fromOffset(28, 24), UDim2.new(1, -36, 0, 8), UiTheme.Colors.Crimson, 12)
+	local closeDrawer = UiTheme.MakeButton(drawerFrame, "X", UDim2.fromOffset(30, 26), UDim2.new(1, -38, 0, 7), UiTheme.Colors.Crimson, 12)
 	closeDrawer.Activated:Connect(function()
 		if drawerFrame then
 			drawerFrame.Visible = false
@@ -210,7 +223,7 @@ function HudController.Init(callbacks: {
 	end)
 
 	tabRow = Instance.new("Frame")
-	tabRow.Size = UDim2.new(1, -16, 0, 28)
+	tabRow.Size = UDim2.new(1, -16, 0, 30)
 	tabRow.Position = UDim2.fromOffset(8, 36)
 	tabRow.BackgroundTransparency = 1
 	tabRow.Visible = false
@@ -222,8 +235,8 @@ function HudController.Init(callbacks: {
 	tabLayout.Parent = tabRow
 
 	drawerList = Instance.new("ScrollingFrame")
-	drawerList.Size = UDim2.new(1, -16, 1, -76)
-	drawerList.Position = UDim2.fromOffset(8, 68)
+	drawerList.Size = UDim2.new(1, -16, 1, -78)
+	drawerList.Position = UDim2.fromOffset(8, 70)
 	drawerList.BackgroundTransparency = 1
 	drawerList.CanvasSize = UDim2.fromOffset(0, 0)
 	drawerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -244,7 +257,7 @@ function HudController.Init(callbacks: {
 				local b = UiTheme.MakeButton(
 					drawerList,
 					("%s\n%s"):format(recipe.DisplayName, formatCost(recipe.Ingredients)),
-					UDim2.new(1, -6, 0, 44),
+					UDim2.new(1, -6, 0, 46),
 					UDim2.new(),
 					Color3.fromRGB(60, 78, 54),
 					11
@@ -276,13 +289,14 @@ function HudController.Init(callbacks: {
 			{ Tier = 3, Label = "Ocak/Sunak" },
 		}
 		for _, t in ipairs(tabs) do
-			local tb = UiTheme.MakeButton(tabRow, t.Label, UDim2.fromOffset(84, 26), UDim2.new(), UiTheme.Colors.PanelSoft, 11)
+			local tb = UiTheme.MakeButton(tabRow, t.Label, UDim2.fromOffset(86, 28), UDim2.new(), UiTheme.Colors.PanelSoft, 11)
 			tb.Activated:Connect(function()
 				populateCraftTier(t.Tier)
 			end)
 		end
 		populateCraftTier(1)
 		drawerFrame.Visible = true
+		UiTheme.PopIn(drawerFrame, UDim2.fromOffset(286, 298), 0.2)
 	end
 
 	local function openBuildDrawer()
@@ -296,7 +310,7 @@ function HudController.Init(callbacks: {
 			local b = UiTheme.MakeButton(
 				drawerList,
 				("%s (Çağ %d)\n%s"):format(bp.DisplayName, bp.RequiredEra, formatCost(bp.Cost)),
-				UDim2.new(1, -6, 0, 44),
+				UDim2.new(1, -6, 0, 46),
 				UDim2.new(),
 				Color3.fromRGB(72, 62, 98),
 				11
@@ -310,6 +324,7 @@ function HudController.Init(callbacks: {
 			end)
 		end
 		drawerFrame.Visible = true
+		UiTheme.PopIn(drawerFrame, UDim2.fromOffset(286, 298), 0.2)
 	end
 
 	local function openClanDrawer()
@@ -320,7 +335,7 @@ function HudController.Init(callbacks: {
 		tabRow.Visible = false
 		clearDrawer()
 
-		local createBtn = UiTheme.MakeButton(drawerList, "Yeni Klan Kur", UDim2.new(1, -6, 0, 40), UDim2.new(), UiTheme.Colors.Amber, 13)
+		local createBtn = UiTheme.MakeButton(drawerList, "Yeni Klan Kur", UDim2.new(1, -6, 0, 42), UDim2.new(), UiTheme.Colors.Amber, 13)
 		createBtn.Activated:Connect(function()
 			local res = clanActionFunc:InvokeServer("Create", localPlayer.Name .. " Birliği")
 			if res and res.Message then
@@ -328,7 +343,7 @@ function HudController.Init(callbacks: {
 			end
 		end)
 
-		local upgradeBtn = UiTheme.MakeButton(drawerList, "Çağ Atlat (Taş→Demir→Kale)", UDim2.new(1, -6, 0, 40), UDim2.new(), UiTheme.Colors.Steel, 12)
+		local upgradeBtn = UiTheme.MakeButton(drawerList, "Çağ Atlat (Taş→Demir→Kale)", UDim2.new(1, -6, 0, 42), UDim2.new(), UiTheme.Colors.Steel, 12)
 		upgradeBtn.Activated:Connect(function()
 			local res = clanActionFunc:InvokeServer("UpgradeEra")
 			if res and res.Message then
@@ -336,7 +351,7 @@ function HudController.Init(callbacks: {
 			end
 		end)
 
-		local leaveBtn = UiTheme.MakeButton(drawerList, "Klandan Ayrıl", UDim2.new(1, -6, 0, 36), UDim2.new(), UiTheme.Colors.Crimson, 12)
+		local leaveBtn = UiTheme.MakeButton(drawerList, "Klandan Ayrıl", UDim2.new(1, -6, 0, 38), UDim2.new(), UiTheme.Colors.Crimson, 12)
 		leaveBtn.Activated:Connect(function()
 			local res = clanActionFunc:InvokeServer("Leave")
 			if res and res.Message then
@@ -345,14 +360,15 @@ function HudController.Init(callbacks: {
 		end)
 
 		drawerFrame.Visible = true
+		UiTheme.PopIn(drawerFrame, UDim2.fromOffset(286, 298), 0.2)
 	end
 
 	craftBtn.Activated:Connect(openCraftDrawer)
 	buildBtn.Activated:Connect(openBuildDrawer)
 	clanBtn.Activated:Connect(openClanDrawer)
 
-	-- Alt sag dokunmatik savas dugmeleri
-	local atkBtn = UiTheme.MakeButton(gui, "SALDIRI", UDim2.fromOffset(82, 54), UDim2.new(1, -94, 1, -68), UiTheme.Colors.Crimson, 13)
+	-- Alt sag buyutulmus dokunmatik savas dugmeleri
+	local atkBtn = UiTheme.MakeButton(gui, "SALDIRI", UDim2.fromOffset(88, 58), UDim2.new(1, -100, 1, -72), UiTheme.Colors.Crimson, 13)
 	atkBtn.Activated:Connect(function()
 		if callbacks.OnPlayAnimation then
 			local w = localPlayer:GetAttribute("EquippedWeapon")
@@ -361,7 +377,7 @@ function HudController.Init(callbacks: {
 		combatAttackRemote:FireServer(false)
 	end)
 
-	local heavyBtn = UiTheme.MakeButton(gui, "AĞIR", UDim2.fromOffset(66, 44), UDim2.new(1, -168, 1, -58), Color3.fromRGB(138, 52, 46), 12)
+	local heavyBtn = UiTheme.MakeButton(gui, "AĞIR", UDim2.fromOffset(70, 46), UDim2.new(1, -178, 1, -60), Color3.fromRGB(138, 52, 46), 12)
 	heavyBtn.Activated:Connect(function()
 		if callbacks.OnPlayAnimation then
 			callbacks.OnPlayAnimation("Heavy")
@@ -369,7 +385,7 @@ function HudController.Init(callbacks: {
 		combatAttackRemote:FireServer(true)
 	end)
 
-	local skillBtn = UiTheme.MakeButton(gui, "YETENEK", UDim2.fromOffset(92, 44), UDim2.new(1, -104, 1, -120), UiTheme.Colors.Amber, 12)
+	local skillBtn = UiTheme.MakeButton(gui, "YETENEK", UDim2.fromOffset(96, 46), UDim2.new(1, -108, 1, -126), UiTheme.Colors.Amber, 12)
 	skillBtn.Activated:Connect(function()
 		if callbacks.OnPlayAnimation then
 			local r = Races[(localPlayer:GetAttribute("SelectedRace") :: string?) or "Insan"]
@@ -378,7 +394,7 @@ function HudController.Init(callbacks: {
 		raceSkillRemote:FireServer()
 	end)
 
-	local dashBtn = UiTheme.MakeButton(gui, "DASH", UDim2.fromOffset(64, 36), UDim2.new(1, -176, 1, -112), Color3.fromRGB(58, 128, 134), 11)
+	local dashBtn = UiTheme.MakeButton(gui, "DASH", UDim2.fromOffset(68, 40), UDim2.new(1, -184, 1, -118), Color3.fromRGB(58, 128, 134), 11)
 	dashBtn.Activated:Connect(function()
 		if callbacks.OnPlayAnimation then
 			callbacks.OnPlayAnimation("Dash")
@@ -386,7 +402,7 @@ function HudController.Init(callbacks: {
 		combatActionRemote:FireServer("Dash")
 	end)
 
-	local parryBtn = UiTheme.MakeButton(gui, "PARRY", UDim2.fromOffset(64, 36), UDim2.new(1, -248, 1, -112), UiTheme.Colors.Steel, 11)
+	local parryBtn = UiTheme.MakeButton(gui, "PARRY", UDim2.fromOffset(68, 40), UDim2.new(1, -260, 1, -118), UiTheme.Colors.Steel, 11)
 	parryBtn.Activated:Connect(function()
 		if callbacks.OnPlayAnimation then
 			callbacks.OnPlayAnimation("Parry")
@@ -396,8 +412,8 @@ function HudController.Init(callbacks: {
 
 	-- Alt orta silah secici
 	local weaponRow = Instance.new("Frame")
-	weaponRow.Size = UDim2.fromOffset(304, 36)
-	weaponRow.Position = UDim2.new(0.5, 0, 1, -48)
+	weaponRow.Size = UDim2.fromOffset(312, 38)
+	weaponRow.Position = UDim2.new(0.5, 0, 1, -50)
 	weaponRow.AnchorPoint = Vector2.new(0.5, 0)
 	weaponRow.BackgroundTransparency = 1
 	weaponRow.Parent = gui
@@ -409,7 +425,7 @@ function HudController.Init(callbacks: {
 
 	for _, wid in ipairs({ "Mizrak", "KilicKalkan", "Balta", "Yay" }) do
 		local w = GameConfig.WEAPONS[wid]
-		local wb = UiTheme.MakeButton(weaponRow, w.DisplayName, UDim2.fromOffset(71, 34), UDim2.new(), UiTheme.Colors.PanelSoft, 11)
+		local wb = UiTheme.MakeButton(weaponRow, w.DisplayName, UDim2.fromOffset(73, 36), UDim2.new(), UiTheme.Colors.PanelSoft, 11)
 		wb.Activated:Connect(function()
 			equipWeaponRemote:FireServer(wid)
 			showToast(w.DisplayName .. " kuşanıldı.")
@@ -422,6 +438,11 @@ function HudController.Init(callbacks: {
 			local inSafe = localPlayer:GetAttribute("InSafeZone") == true
 			local tag = if inSafe then " (SafeZone)" else ""
 			mantarLabel.Text = ("🍄 Mantar: %s%s"):format(tostring(m), tag)
+		end
+		if ageLabel then
+			local a = localPlayer:GetAttribute("Age") or GameConfig.GROWTH.StartingAge
+			local st = (localPlayer:GetAttribute("AgeStage") :: string?) or "Çocuk"
+			ageLabel.Text = ("⏳ %d Yaş • %s"):format(a, st)
 		end
 		if clanPillText then
 			local cName = (localPlayer:GetAttribute("ClanName") :: string?) or "Klansız"
@@ -437,6 +458,8 @@ function HudController.Init(callbacks: {
 	end
 
 	localPlayer:GetAttributeChangedSignal("Mantar"):Connect(updateStats)
+	localPlayer:GetAttributeChangedSignal("Age"):Connect(updateStats)
+	localPlayer:GetAttributeChangedSignal("AgeStage"):Connect(updateStats)
 	localPlayer:GetAttributeChangedSignal("InSafeZone"):Connect(updateStats)
 	localPlayer:GetAttributeChangedSignal("ClanName"):Connect(updateStats)
 	localPlayer:GetAttributeChangedSignal("ClanEra"):Connect(updateStats)
@@ -452,6 +475,13 @@ function HudController.Init(callbacks: {
 				local ratio = if hum.MaxHealth > 0 then math.clamp(hum.Health / hum.MaxHealth, 0, 1) else 0
 				hpFill.Size = UDim2.fromScale(ratio, 1)
 				hpText.Text = ("%d / %d"):format(math.floor(hum.Health), math.floor(hum.MaxHealth))
+				if ratio > 0.55 then
+					hpFill.BackgroundColor3 = UiTheme.Colors.HpGreen
+				elseif ratio > 0.28 then
+					hpFill.BackgroundColor3 = UiTheme.Colors.Gold
+				else
+					hpFill.BackgroundColor3 = UiTheme.Colors.HpRed
+				end
 			end
 		end
 		hum.HealthChanged:Connect(refreshHp)
