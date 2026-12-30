@@ -1,10 +1,10 @@
 --!strict
--- Ember Shroom Era: Civilizations (v0.2)
--- Merkezi oyun ayarlari: 100 oyuncu notlari, Mantar ekonomisi, 3 Cag, silah istatistikleri, harita koordinatlari.
+-- Ember Shroom Era: Civilizations (v0.3)
+-- Merkezi oyun ayarlari: 100 oyuncu notlari, Mantar ekonomisi, Yas/Boy buyumesi, 3 Cag, silahlar, harita.
 
 local GameConfig = {}
 
-GameConfig.VERSION = "0.2.0"
+GameConfig.VERSION = "0.3.0"
 GameConfig.GAME_TITLE = "Ember Shroom Era: Civilizations"
 
 -- 100 oyunculu sunucu performans notlari:
@@ -26,6 +26,23 @@ GameConfig.MANTAR = {
 	StartingMantar = 50,
 }
 
+GameConfig.GROWTH = {
+	StartingAge = 12,
+	AdultAge = 22,
+	Immortal = true, -- Yas siniri yok, yasliliktan olum yok (boy 1.00'da sabitlenir)
+	AgeTickSeconds = 200, -- Menude degilken her 200 saniyede +1 yas
+	MinHeightScale = 0.72,
+	MaxHeightScale = 1.0,
+	Stages = {
+		{ MaxAge = 13, Label = "Çocuk" },
+		{ MaxAge = 17, Label = "Genç" },
+		{ MaxAge = 21, Label = "Delikanlı" },
+		{ MaxAge = 54, Label = "Yetişkin" },
+		{ MaxAge = 99, Label = "Bilge" },
+	},
+	ElderFallbackLabel = "Bilge",
+}
+
 GameConfig.WORLD = {
 	IslandRadius = 280,
 	GroundY = 6,
@@ -37,7 +54,7 @@ GameConfig.WORLD = {
 	PondCenter = Vector3.new(-72, 4.6, -42),
 	BossArenaCenter = Vector3.new(0, 6, 148),
 	DayCycleMinutes = 18,
-	StartClockTime = 16.2, -- Altin saat (golden-hour) sicakligi
+	StartClockTime = 16.6, -- Altin gun batimi sicakligi
 	GridSize = 4,
 	MaxBuildDistance = 65,
 }
